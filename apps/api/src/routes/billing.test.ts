@@ -399,14 +399,18 @@ describe("the menu as on the old POS", () => {
       "Manchurian Rice Full", "Noodles", "Schezwan Noodles", "Schezwan Rice", "Singapore Noodles", "Singapore Rice", "Triple Rice",
       "Veg. Fried Rice", "Manchurian Noodles"]);
     expect(names("Pav Bhaji").slice(0, 9)).toEqual(["Kora Pav", "Pav Bhaji", "1 Pav (Oil) (1 pc)", "1 Pav (Amul Butter) (1 pc)", "Pulav",
-      "Masala Pav (Oil)", "Bhaji Tikka", "Jain Bhaji", "Green Pav Bhaji (Oil)"]);
+      "Masala Pav", "Bhaji Tikka", "Jain Bhaji", "Green Pav Bhaji"]);
     expect(names("Pav Bhaji").at(-1)).toBe("Butter Pav Bhaji");
     expect(names("Dosa")[0]).toBe("Cheese Masala Dosa");
+    // No "(Oil)" the old POS didn't show; Special Pav Bhaji keeps its own.
+    expect(names("Dosa").slice(1, 5)).toEqual(["Mysore Dosa", "Paper", "Paper (Amul Butter)", "Masala Dosa"]);
+    expect(names("Pav Bhaji")).toContain("Special Pav Bhaji (Oil)");
+    expect(items.find((i) => i.name === "Paneer Bhaji")).toBeTruthy();
     expect(names("Soft Drink")).toEqual(["Chaas (Buttermilk)", "Cold Drinks", "Water", "Water Bottle Small"]);
     const noodles = items.find((i) => i.name === "Noodles")!;
     expect(noodles.variations).toEqual([{ name: "Full", price: 28000 }, { name: "Half", price: 18000 }, { name: "Full Jain", price: 28000 }, { name: "Half Jain", price: 18000 }]);
     expect(items.find((i) => i.name === "Bombay Bhel")!.variations!.map((v) => v.name)).toEqual(["Regular", "Jain"]);
-    expect(items.find((i) => i.name === "Green Pav Bhaji (Oil)")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
+    expect(items.find((i) => i.name === "Green Pav Bhaji")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
       .toEqual(["Oil 330", "Jain Oil 330", "Butter 370", "Jain Butter 370"]);
     // Pulav is just "Pulav", asking Oil or Butter and Full or Half.
     expect(items.find((i) => i.name === "Pulav")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
