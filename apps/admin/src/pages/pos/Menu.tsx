@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { formatINR, rupeesToPaise } from "@mausam/shared";
+import { formatINR, pairsOf, pairVariations, rupeesToPaise } from "@mausam/shared";
 import { api } from "../../lib/api";
 import { useApi } from "../../lib/hooks";
 import { useSession } from "../../lib/session";
@@ -131,19 +131,29 @@ function ItemForm({ initial, categories, defaultCategory, onDone }: { initial: M
     active: initial ? !!initial.active : true,
   });
   const toRows = (o: MenuOption[] | null | undefined) => (o ?? []).map((x) => ({ name: x.name, price: String(x.price / 100) }));
-  const [variations, setVariations] = useState(toRows(initial?.variations));
+  // Half / Full, Oil / Butter, Regular / Jain: ticked pairs. Any other variations stay as typed rows.
+  const [pairsIn] = useState(() => pairsOf(initial?.price ?? 0, initial?.variations));
+  const [pairs, setPairs] = useState({
+    half: pairsIn?.half != null, halfRs: pairsIn?.half != null ? String(pairsIn.half / 100) : "",
+    butter: pairsIn?.butter != null, butterRs: pairsIn?.butter != null ? String(pairsIn.butter / 100) : "",
+    jain: !!pairsIn?.jain,
+  });
+  const [variations, setVariations] = useState(pairsIn ? [] : toRows(initial?.variations));
   const [addons, setAddons] = useState(toRows(initial?.addons));
   const fromRows = (rows: OptionRow[]) => rows.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim(), price: rupeesToPaise(r.price || "0") ?? 0 }));
   const [error, setError] = useState<unknown>(null);
   const price = rupeesToPaise(f.price);
-  const ready = f.name.trim() && f.category_id && price !== null;
+  const ticked = pairs.half || pairs.butter || pairs.jain;
+  const halfP = pairs.half ? rupeesToPaise(pairs.halfRs) : null;
+  const butterP = pairs.butter ? rupeesToPaise(pairs.butterRs) : null;
+  const ready = f.name.trim() && f.category_id && price !== null && (!pairs.half || halfP !== null) && (!pairs.butter || butterP !== null);
 
   async function save() {
     setError(null);
     const json = {
       name: f.name, name_hi: f.name_hi || null, name_kn: f.name_kn || null, short_name: f.short_name || null, category_id: Number(f.category_id), price,
       tax_rate: f.tax === "" ? null : Math.round(Number(f.tax) * 100), veg: f.veg, favourite: f.favourite, active: f.active,
-      variations: fromRows(variations), addons: fromRows(addons),
+      variations: ticked && price !== null ? pairVariations(price, { half: halfP, butter: butterP, jain: pairs.jain }) : fromRows(variations), addons: fromRows(addons),
     };
     try {
       if (initial) await api(`/billing/menu/items/${initial.id}`, { method: "PATCH", json });
@@ -175,7 +185,17 @@ function ItemForm({ initial, categories, defaultCategory, onDone }: { initial: M
         <Field label={`${t("menu.short_name")} (${t("common.optional")})`} help={t("menu.short_name_help")} htmlFor="m-short"><input id="m-short" className="input" value={f.short_name} onChange={(e) => setF({ ...f, short_name: e.target.value })} /></Field>
         {useGst && <Field label={`${t("menu.gst")} (${t("common.optional")})`} help={t("menu.gst_help")} htmlFor="m-tax"><input id="m-tax" className="input" inputMode="decimal" value={f.tax} onChange={(e) => setF({ ...f, tax: e.target.value.replace(/[^\d.]/g, "") })} /></Field>}
       </div>
-      <OptionsEditor label={t("menu.variations")} help={t("menu.variations_help")} rows={variations} onChange={setVariations} />
+      <fieldset className="field" style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 12, display: "grid", gap: 8 }}>
+        <legend style={{ fontWeight: 700, padding: "0 6px" }}>{t("menu.pairs")}</legend>
+        <span className="muted small">{t("menu.pairs_help")}</span>
+        <PairCheck label={t("menu.pair_half_full")} checked={pairs.half} onChange={(on) => setPairs({ ...pairs, half: on, halfRs: pairs.halfRs || f.price })} />
+        {pairs.half && <Field label={t("menu.half_price")} htmlFor="m-half"><MoneyInput id="m-half" value={pairs.halfRs} onChange={(v) => setPairs({ ...pairs, halfRs: v })} /></Field>}
+        <PairCheck label={t("menu.pair_oil_butter")} checked={pairs.butter} onChange={(on) => setPairs({ ...pairs, butter: on, butterRs: pairs.butterRs || f.price })} />
+        {pairs.butter && <Field label={t("menu.butter_price")} htmlFor="m-butter"><MoneyInput id="m-butter" value={pairs.butterRs} onChange={(v) => setPairs({ ...pairs, butterRs: v })} /></Field>}
+        <PairCheck label={t("menu.pair_regular_jain")} checked={pairs.jain} onChange={(on) => setPairs({ ...pairs, jain: on })} />
+        {ticked && variations.some((r) => r.name.trim()) && <span className="muted small">{t("menu.pairs_replace")}</span>}
+      </fieldset>
+      {!ticked && <OptionsEditor label={t("menu.variations")} help={t("menu.variations_help")} rows={variations} onChange={setVariations} />}
       <OptionsEditor label={t("menu.addons")} help={t("menu.addons_help")} rows={addons} onChange={setAddons} />
       <Segmented value={f.veg ? "veg" : "non"} onChange={(v) => setF({ ...f, veg: v === "veg" })} options={[{ value: "veg", label: t("menu.veg") }, { value: "non", label: t("menu.nonveg") }]} />
       <label className="check" style={{ cursor: "pointer", background: "var(--surface-2)" }}>
@@ -198,6 +218,16 @@ function ItemForm({ initial, categories, defaultCategory, onDone }: { initial: M
 }
 
 interface OptionRow { name: string; price: string }
+
+/** One choice pair's tick box in the item form, e.g. Half / Full. */
+function PairCheck({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="check" style={{ cursor: "pointer", background: "var(--surface-2)" }}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ width: 22, height: 22 }} />
+      <span className="t">{label}</span>
+    </label>
+  );
+}
 
 /** Rows of name + price, for an item's variations or add-ons. */
 function OptionsEditor({ label, help, rows, onChange }: { label: string; help: string; rows: OptionRow[]; onChange: (rows: OptionRow[]) => void }) {

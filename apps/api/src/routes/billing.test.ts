@@ -398,7 +398,7 @@ describe("the menu as on the old POS", () => {
     expect(names("Chinese")).toEqual(["Manchurian", "Chinese Bhel", "Bombay Bhel", "Manchurian Gravy", "Green Manchurian", "Manchow Soup",
       "Manchurian Rice Full", "Noodles", "Schezwan Noodles", "Schezwan Rice", "Singapore Noodles", "Singapore Rice", "Triple Rice",
       "Veg. Fried Rice", "Manchurian Noodles"]);
-    expect(names("Pav Bhaji").slice(0, 9)).toEqual(["Kora Pav", "Pav Bhaji", "1 Pav (Oil) (1 pc)", "1 Pav (Amul Butter) (1 pc)", "Pulav (Oil)",
+    expect(names("Pav Bhaji").slice(0, 9)).toEqual(["Kora Pav", "Pav Bhaji", "1 Pav (Oil) (1 pc)", "1 Pav (Amul Butter) (1 pc)", "Pulav",
       "Masala Pav (Oil)", "Bhaji Tikka", "Jain Bhaji", "Green Pav Bhaji (Oil)"]);
     expect(names("Pav Bhaji").at(-1)).toBe("Butter Pav Bhaji");
     expect(names("Dosa")[0]).toBe("Cheese Masala Dosa");
@@ -408,6 +408,9 @@ describe("the menu as on the old POS", () => {
     expect(items.find((i) => i.name === "Bombay Bhel")!.variations!.map((v) => v.name)).toEqual(["Regular", "Jain"]);
     expect(items.find((i) => i.name === "Green Pav Bhaji (Oil)")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
       .toEqual(["Oil 330", "Jain Oil 330", "Butter 370", "Jain Butter 370"]);
+    // Pulav is just "Pulav", asking Oil or Butter and Full or Half.
+    expect(items.find((i) => i.name === "Pulav")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
+      .toEqual(["Full Oil 300", "Half Oil 200", "Full Butter 370", "Half Butter 270"]);
     const favs = items.filter((i) => i.favourite).sort((a, b) => (a.fav_sort ?? 99) - (b.fav_sort ?? 99)).map((i) => i.name);
     expect(favs).toEqual(["1 Pav (Amul Butter) (1 pc)", "1 Pav (Oil) (1 pc)", "Pav Bhaji", "Jain Bhaji", "Chinese Bhel", "Manchurian"]);
     expect(r.json.settings).toMatchObject({ bill_copies: 2, bill_copies_dine_in: 1 });

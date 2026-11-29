@@ -588,6 +588,9 @@ h3 { margin: 0; font-size: 1.05rem; }
 .product-form .pf-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-items: center; }
 .product-form .pf-choices > span { grid-column: 1 / -1; }
 .pf-choice { display: grid; grid-template-columns: minmax(0, 1fr) 100px 52px; gap: 6px; }
+.product-form .pf-pairs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.product-form .pf-pairs > span { grid-column: 1 / -1; }
+.pf-pair-price { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .pf-check { display: flex !important; align-items: center; gap: 8px; font-weight: 500; }
 .pf-check input { width: 24px; height: 24px; }
 .product-form .error, .product-form .actions-row, .product-form > p { grid-column: 1 / -1; }
@@ -760,3 +763,22 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .chip { border-width: 1px; font-weight: 500; }
 .modal, .dialog { border-radius: 12px; }
 .item.in .iname { padding: 0 20px; }
+
+/* The counter's old POS colours, asked for on 29-11-2026: the picked category is maroon; HOLD (n) and Invoice are soft
+   grey; HOLD is orange; CLOSE, Bill and Save & Print are light grey; Cancel is dark slate; Cash is pale green-grey. */
+.cat.on { background: #7d1d3f; border-color: #6a1735; color: #fff; }
+.ticket-top .hold-btn { background: linear-gradient(#f4f4f5, #e1e1e4); border-color: #c4c4ca; color: #27272a; }
+.ticket-top .hold-btn:active { background: #d6d6da; }
+.actions .btn { background: linear-gradient(#f7f7f8, #e6e6e9); border-color: #c4c4ca; }
+.actions .btn:active { background: #d6d6da; }
+.actions .bill-btn > .icon, .actions .save-print > .icon { color: #2f9e44; }
+.actions .hold { background: #e8791f; border-color: #c9661a; color: #fff; }
+.actions .hold > .icon { color: #fff; }
+.actions .hold:active { background: #cf6a17; }
+.actions .close-btn > .icon { color: #d9363e; }
+.actions .cancel { background: #4b5767; border-color: #3d4755; color: #fff; }
+.actions .cancel > .icon { color: #ff5a5f; }
+.actions .cancel:active { background: #3d4755; }
+.actions .cash { background: #cfe0d4; border-color: #a9c4b1; color: #1f3a28; }
+.actions .cash:active { background: #b9d2c0; }
+.actions .cash:disabled { background: #e3ebe5; border-color: #cbd8ce; color: #6b7d70; opacity: 1; }

@@ -17,7 +17,7 @@ export interface Item {
  * think of them: Oil / Butter, Regular / Jain, Half / Full. Returns null when the names don't split cleanly that way,
  * and the picker shows the plain list instead.
  */
-export const VARIATION_ROWS = [["oil", "butter"], ["regular", "jain"], ["half", "full"]] as const;
+export const VARIATION_ROWS = [["oil", "butter"], ["regular", "jain"], ["full", "half"]] as const;
 export interface VariationRows { rows: { values: string[]; labels: string[] }[]; keyOf: (v: ItemOption) => string[]; find: (key: string[]) => ItemOption | null }
 export function variationRows(vs: ItemOption[]): VariationRows | null {
   if (vs.length < 3) return null;
