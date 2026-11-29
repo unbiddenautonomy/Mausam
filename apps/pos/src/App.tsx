@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { businessDate, changeDue, financialYear, formatINR, formatTime, LANGUAGES, setDateLang, rupeesToPaise, type BillPayMode, type Lang } from "@mausam/shared";
+import { businessDate, changeDue, financialYear, formatINR, formatTime, LANGUAGES, setDateLang, rupeesToPaise, pairsOf, pairVariations, type BillPayMode, type Lang } from "@mausam/shared";
 import { uid } from "./store";
 import { api, ApiError, fetchConfig, fetchDay, fetchRange, autoCounter, keepDevice, logout, nextToken, resendBill, syncBills, syncOrders } from "./api";
 import { translate, type Key } from "./i18n";
@@ -1856,6 +1856,9 @@ function ItemMaster({ t, lang, config, isOwner, online, onItemAdded, onChanged }
   );
 }
 
+/** Item Master's choice pairs as being edited: which are ticked, and Half's and Butter's price in rupees, as typed. */
+interface PairForm { half: boolean; halfRs: string; butter: boolean; butterRs: string; jain: boolean }
+
 /** One choice being edited: its name and price in rupees, as typed. */
 interface ChoiceRow { name: string; rupees: string }
 const toRows = (o: ItemOption[] | null | undefined): ChoiceRow[] => (o ?? []).map((v) => ({ name: v.name, rupees: String(v.price / 100) }));
@@ -1867,7 +1870,14 @@ function ProductForm({ t, lang, config, item, online, onClose, onSaved }: {
   const [name, setName] = useState(item.name);
   const [cat, setCat] = useState(item.category_id);
   const [rate, setRate] = useState(String(item.price / 100));
-  const [choices, setChoices] = useState<ChoiceRow[]>(toRows(item.variations));
+  // Half / Full, Oil / Butter, Regular / Jain: ticked pairs. Any other choices stay as typed rows.
+  const initial = useMemo(() => pairsOf(item.price, item.variations), [item]);
+  const [pairs, setPairs] = useState<PairForm>(() => ({
+    half: initial?.half != null, halfRs: initial?.half != null ? String(initial.half / 100) : "",
+    butter: initial?.butter != null, butterRs: initial?.butter != null ? String(initial.butter / 100) : "",
+    jain: !!initial?.jain,
+  }));
+  const [choices, setChoices] = useState<ChoiceRow[]>(initial ? [] : toRows(item.variations));
   const [fav, setFav] = useState(!!item.favourite);
   const [off, setOff] = useState(!item.active);
   const [busy, setBusy] = useState(false);
@@ -1878,7 +1888,12 @@ function ProductForm({ t, lang, config, item, online, onClose, onSaved }: {
   }, []);
   const price = rupeesToPaise(rate);
   const parsed = choices.filter((c) => c.name.trim() || c.rupees.trim()).map((c) => ({ name: c.name.trim(), price: rupeesToPaise(c.rupees) }));
-  const ready = name.trim() !== "" && price !== null && parsed.every((c) => c.name && c.price !== null);
+  const ticked = pairs.half || pairs.butter || pairs.jain;
+  const halfP = pairs.half ? rupeesToPaise(pairs.halfRs) : null;
+  const butterP = pairs.butter ? rupeesToPaise(pairs.butterRs) : null;
+  const ready = name.trim() !== "" && price !== null && (ticked
+    ? (!pairs.half || halfP !== null) && (!pairs.butter || butterP !== null)
+    : parsed.every((c) => c.name && c.price !== null));
   const catName = (c: Config["categories"][number]) => (lang === "hi" && c.name_hi) || (lang === "kn" && c.name_kn) || c.name;
   const setRow = (n: number, f: Partial<ChoiceRow>) => setChoices((rows) => rows.map((r, i) => (i === n ? { ...r, ...f } : r)));
   async function save() {
@@ -1889,7 +1904,7 @@ function ProductForm({ t, lang, config, item, online, onClose, onSaved }: {
     try {
       await api(`/billing/menu/items/${item.id}`, { method: "PATCH", json: {
         name: name.trim(), category_id: cat, price, favourite: fav, active: !off,
-        variations: parsed.length ? parsed : null,
+        variations: ticked ? pairVariations(price!, { half: halfP, butter: butterP, jain: pairs.jain }) : parsed.length ? parsed : null,
       } });
       onSaved();
     } catch {
@@ -1909,7 +1924,18 @@ function ProductForm({ t, lang, config, item, online, onClose, onSaved }: {
       <label><span className="muted small">{t("price_wo_tax")}</span>
         <input className="search num" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ""))} />
       </label>
-      <div className="pf-choices">
+      <div className="pf-pairs">
+        <span className="muted small">{t("pairs_help")}</span>
+        <label className="pf-check"><input type="checkbox" checked={pairs.half} onChange={(e) => setPairs({ ...pairs, half: e.target.checked, halfRs: pairs.halfRs || rate })} /> {t("pair_half_full")}</label>
+        {pairs.half && <label className="pf-pair-price"><span className="muted small">{t("half_price")}</span>
+          <input className="search num" inputMode="decimal" value={pairs.halfRs} onChange={(e) => setPairs({ ...pairs, halfRs: e.target.value.replace(/[^\d.]/g, "") })} /></label>}
+        <label className="pf-check"><input type="checkbox" checked={pairs.butter} onChange={(e) => setPairs({ ...pairs, butter: e.target.checked, butterRs: pairs.butterRs || rate })} /> {t("pair_oil_butter")}</label>
+        {pairs.butter && <label className="pf-pair-price"><span className="muted small">{t("butter_price")}</span>
+          <input className="search num" inputMode="decimal" value={pairs.butterRs} onChange={(e) => setPairs({ ...pairs, butterRs: e.target.value.replace(/[^\d.]/g, "") })} /></label>}
+        <label className="pf-check"><input type="checkbox" checked={pairs.jain} onChange={(e) => setPairs({ ...pairs, jain: e.target.checked })} /> {t("pair_regular_jain")}</label>
+        {ticked && parsed.length > 0 && <span className="muted small">{t("pairs_replace")}</span>}
+      </div>
+      {!ticked && <div className="pf-choices">
         <span className="muted small">{t("choices_help")}</span>
         {choices.map((c, n) => (
           <div key={n} className="pf-choice">
@@ -1919,7 +1945,7 @@ function ProductForm({ t, lang, config, item, online, onClose, onSaved }: {
           </div>
         ))}
         <button type="button" className="btn" onClick={() => setChoices((rows) => [...rows, { name: "", rupees: rate }])}>＋ {t("add_choice")}</button>
-      </div>
+      </div>}
       <label className="pf-check"><input type="checkbox" checked={fav} onChange={(e) => setFav(e.target.checked)} /> ★ {t("favourite_item")}</label>
       <label className="pf-check"><input type="checkbox" checked={off} onChange={(e) => setOff(e.target.checked)} /> {t("discontinue")}</label>
       {item.addons?.length ? <p className="muted small">{t("addons_in_admin", { list: item.addons.map((a) => a.name).join(", ") })}</p> : null}
