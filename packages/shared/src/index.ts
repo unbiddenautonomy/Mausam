@@ -8,3 +8,4 @@ export * from "./pos";
 export * from "./billing";
 export * from "./memoText";
 export * from "./shopping";
+export * from "./choices";

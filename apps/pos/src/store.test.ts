@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Order } from "./store";
+import { pairVariations } from "@mausam/shared";
 
 // A tiny in-memory localStorage, so the store can run under Node.
 const mem = new Map<string, string>();
@@ -374,8 +375,14 @@ describe("variationRows", () => {
   it("splits Half/Full × Regular/Jain", () => {
     const vs = [v("Half"), v("Full"), v("Half Jain"), v("Full Jain")];
     const r = variationRows(vs)!;
-    expect(r.rows.map((row) => row.values)).toEqual([["regular", "jain"], ["half", "full"]]);
+    expect(r.rows.map((row) => row.values)).toEqual([["regular", "jain"], ["full", "half"]]);
     expect(r.find(["jain", "full"])).toBe(vs[3]);
+  });
+  it("splits Item Master's ticked pairs into rows (Pulav: Oil / Butter, Full / Half)", () => {
+    const vs = pairVariations(30000, { half: 20000, butter: 37000, jain: false })!;
+    const r = variationRows(vs)!;
+    expect(r.rows.map((row) => row.labels)).toEqual([["Oil", "Butter"], ["Full", "Half"]]);
+    expect(r.find(["butter", "half"])).toEqual({ name: "Half Butter", price: 27000 });
   });
   it("keeps a plain list when names don't split", () => {
     expect(variationRows([v("Regular"), v("Jain")])).toBeNull();
