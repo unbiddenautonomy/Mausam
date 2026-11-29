@@ -181,6 +181,7 @@ The POS is laid out like the counter's old POS. Across the top is the same menu 
 | The printer is broken | Switch **A receipt printer is connected** off in **POS options**. Save & Print then records the order as paid in cash and clears the screen, other bills show on screen, and billing carries on. It starts off until a printer is set up. |
 | The POS says Offline | Keep billing. Bills are sent when the internet is back. Check **Day End** before closing for the night. **Log out** is blocked until the internet is back, so nobody gets locked out. |
 | The POS says bills were refused by the server | Tell the owner and open **POS bills** in the admin app. |
+| The app was updated but the POS looks the same | The **Refresh** button at the top turns green when a new version is ready. Tap it, or leave the screen alone for a minute with no bill open and it updates by itself. Held and unsent bills stay. |
 | A wrong price on the POS | Fix it in **Manage → Menu**; the POS picks up the change the next time it loads. |
 | An update to the app broke something | In Cloudflare, **mausam-admin → Deployments**, pick the version before it and choose **Rollback**. |
 

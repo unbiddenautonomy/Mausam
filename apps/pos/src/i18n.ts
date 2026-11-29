@@ -3,6 +3,8 @@
 import type { Lang } from "@mausam/shared";
 
 const en = {
+  "update_ready": "New version ready: tap to update",
+  "refresh": "Refresh",
   "keep_device": "Keep this device logged in",
   "keep_note": "The owner or a manager types their PIN. This device then never asks for a login again, with or without internet, until someone taps Log out.",
   "keep_wrong": "That PIN is wrong.",
@@ -299,6 +301,8 @@ export type Key = keyof typeof en;
 type Dict = Partial<Record<Key, string>>;
 
 const hi: Dict = {
+  "update_ready": "नया वर्शन तैयार है, अपडेट के लिए दबाएं",
+  "refresh": "रिफ्रेश",
   "keep_device": "इस डिवाइस को लॉग इन रखें",
   "keep_note": "मालिक या मैनेजर अपना पिन डालें। फिर यह डिवाइस दोबारा लॉग इन नहीं मांगेगा, इंटरनेट हो या न हो, जब तक कोई लॉग आउट न दबाए।",
   "keep_wrong": "यह पिन गलत है।",
@@ -581,6 +585,8 @@ const hi: Dict = {
 };
 
 const kn: Dict = {
+  "update_ready": "ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧ, ಅಪ್‌ಡೇಟ್‌ಗೆ ಒತ್ತಿ",
+  "refresh": "ರಿಫ್ರೆಶ್",
   "keep_device": "ಈ ಸಾಧನವನ್ನು ಲಾಗ್ ಇನ್ ಆಗಿಯೇ ಇಡಿ",
   "keep_note": "ಮಾಲೀಕರು ಅಥವಾ ಮ್ಯಾನೇಜರ್ ತಮ್ಮ ಪಿನ್ ಹಾಕಬೇಕು. ನಂತರ ಯಾರಾದರೂ ಲಾಗ್ ಔಟ್ ಒತ್ತುವವರೆಗೆ, ಇಂಟರ್ನೆಟ್ ಇರಲಿ ಇಲ್ಲದಿರಲಿ, ಈ ಸಾಧನ ಮತ್ತೆ ಲಾಗ್ ಇನ್ ಕೇಳುವುದಿಲ್ಲ.",
   "keep_wrong": "ಈ ಪಿನ್ ತಪ್ಪಾಗಿದೆ.",

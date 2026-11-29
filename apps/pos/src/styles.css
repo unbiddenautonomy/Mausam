@@ -785,3 +785,11 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .actions .cash { background: #cfe0d4; border-color: #a9c4b1; color: #1f3a28; }
 .actions .cash:active { background: #b9d2c0; }
 .actions .cash:disabled { background: #e3ebe5; border-color: #cbd8ce; color: #6b7d70; opacity: 1; }
+
+/* Refresh in the title bar. It turns green when a new version is ready to load. */
+.refresh-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.18); background: transparent; color: #fff; font-weight: 500; font-size: 0.85rem; }
+.refresh-btn:active { background: rgba(255,255,255,0.15); }
+.refresh-btn.ready { background: #1f9d48; border-color: #1f9d48; font-weight: 700; }
+.refresh-btn.ready:active { background: #17803a; }
+@media (max-width: 600px) { .refresh-label { display: none; } }
