@@ -793,3 +793,8 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .refresh-btn.ready { background: #1f9d48; border-color: #1f9d48; font-weight: 700; }
 .refresh-btn.ready:active { background: #17803a; }
 @media (max-width: 600px) { .refresh-label { display: none; } }
+
+/* The theme's one action colour: HOLD orange (selected category, HOLD, Item Master's New item). */
+:root { --accent: #e8791f; --accent-dark: #c9661a; }
+.btn.accent { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+.btn.accent:active { background: #cf6a17; }

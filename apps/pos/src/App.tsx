@@ -1831,7 +1831,7 @@ function ItemMaster({ t, lang, config, isOwner, online, onItemAdded, onChanged }
       <div className="report-head">
         <h1 className="screen-title">{t("product_master")}</h1>
         <span className="grow" />
-        <button className="btn primary" onClick={() => setAdding(true)}>＋ {t("add_item")}</button>
+        <button className="btn primary accent" onClick={() => setAdding(true)}>＋ {t("add_item")}</button>
         {isOwner && <a className="btn" href="/manage/menu" target="_blank" rel="noopener">{t("edit_in_admin")} ↗</a>}
       </div>
       {editing && (
