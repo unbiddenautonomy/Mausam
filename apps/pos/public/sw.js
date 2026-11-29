@@ -3,8 +3,12 @@
 // "v1" is replaced with this build's version at build time (vite.config.ts), so each build gets a fresh cache.
 const CACHE = "mausam-pos-v1";
 const SHELL = ["/pos/", "/pos/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
+// This build's code and styles, filled in at build time (vite.config.ts). They are saved before this worker takes over
+// (and the last build's cache is deleted), so the POS opens with no internet straight after its first visit or an update.
+const ASSETS = [];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  // "reload" skips the browser's own cache, so the page saved here is this build's.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...SHELL, ...ASSETS].map((u) => new Request(u, { cache: "reload" })))));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {

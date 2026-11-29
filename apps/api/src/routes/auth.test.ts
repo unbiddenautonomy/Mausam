@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startApp, type TestApp } from "../test/harness";
 import { isLocalHost } from "./auth";
+import { NEVER_EXPIRES } from "../lib/auth";
 
 describe("isLocalHost", () => {
   it("treats a developer's computer and local network as local", () => {
@@ -30,6 +31,40 @@ describe("logins", () => {
     const row = await app.db.prepare("SELECT locked_until FROM users WHERE id = ?").bind(id).first<{ locked_until: string }>();
     return Math.round((Date.parse(row!.locked_until) - Date.now()) / 60_000);
   };
+
+  const expiresOf = async (token: string) =>
+    (await app.db.prepare("SELECT expires_at FROM sessions WHERE token = ?").bind(token).first<{ expires_at: string }>())!.expires_at;
+  const daysLeft = async (token: string) => Math.round((Date.parse(await expiresOf(token)) - Date.now()) / 86_400_000);
+
+  it("keeps a device logged in for good only with an owner's or manager's PIN, and can undo it", async () => {
+    const staff = await app.user("staff", "Counter");
+    const other = await app.user("staff", "Other staff");
+    const owner = await app.user("owner", "Boss");
+    expect(await daysLeft(staff.token)).toBe(60);
+    // Another staff member can't approve it, and a wrong PIN doesn't either.
+    expect((await app.call(staff.token, "POST", "/auth/keep", { keep: true, approver_id: other.id, pin: "1234" })).status).toBe(403);
+    expect((await app.call(staff.token, "POST", "/auth/keep", { keep: true, approver_id: owner.id, pin: "9999" })).status).toBe(403);
+    expect(await daysLeft(staff.token)).toBe(60);
+    const ok = await app.call(staff.token, "POST", "/auth/keep", { keep: true, approver_id: owner.id, pin: "1234" });
+    expect(ok.status).toBe(200);
+    expect(ok.json).toEqual({ kept: true, approved_by: "Boss" });
+    expect(await expiresOf(staff.token)).toBe(NEVER_EXPIRES);
+    expect((await app.call(staff.token, "GET", "/auth/me")).status).toBe(200);
+    // The nightly clean-up leaves it alone.
+    await app.cron(new Date());
+    expect((await app.call(staff.token, "GET", "/auth/me")).status).toBe(200);
+    // Back to a normal login.
+    expect((await app.call(staff.token, "POST", "/auth/keep", { keep: false })).json).toEqual({ kept: false });
+    expect(await daysLeft(staff.token)).toBe(60);
+  });
+
+  it("still ends a kept login on Log out", async () => {
+    const staff = await app.user("staff", "Leaving");
+    const manager = await app.user("manager", "Mgr");
+    expect((await app.call(staff.token, "POST", "/auth/keep", { keep: true, approver_id: manager.id, pin: "1234" })).status).toBe(200);
+    expect((await app.call(staff.token, "POST", "/auth/logout")).status).toBe(200);
+    expect((await app.call(staff.token, "GET", "/auth/me")).status).toBe(401);
+  });
 
   it("locks after 5 wrong PINs, longer each time, alerts the owner, and clears on a right PIN", async () => {
     const { id } = await app.user("staff", "Ravi");

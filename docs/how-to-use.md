@@ -121,6 +121,8 @@ Printing is set up on the counter PC. A second device without its own printer is
    ```
 5. **Optional, start it with the PC:** press **Win+R**, type `shell:startup`, and copy the shortcut into that folder.
 6. **First login:** log in with a counter person's phone number and PIN, then pick counter letter **A**. Bill numbers then start with A (for example A2627-00042).
+7. **Keep it logged in for good:** tap the name at the top right → **Keep this device logged in**, pick your name and type your PIN (the owner's or a manager's). The counter PC then never asks for a login again, with or without internet, until someone taps **Log out**. Changing that person's PIN or switching their account off also ends it.
+8. **Close and reopen it once** (Alt+F4, then the shortcut) while the internet is on. It now opens and bills with no internet, even after a restart.
 
 **Second device:** open `https://<your address>/pos/` in Chrome, log in, and pick counter letter **B**. On an Android tablet, **⋮ → Add to Home screen** gives it an icon.
 
@@ -177,7 +179,7 @@ The POS is laid out like the counter's old POS. Across the top is the same menu 
 | A print pop-up appears at the counter | Chrome was opened some other way. Close every Chrome window and open the **Mausam POS** shortcut. |
 | Nothing prints | Check paper and the printer light, print a Windows test page, and check **A receipt printer is connected** is on in **Manage → POS options**. |
 | The printer is broken | Switch **A receipt printer is connected** off in **POS options**. Save & Print then records the order as paid in cash and clears the screen, other bills show on screen, and billing carries on. It starts off until a printer is set up. |
-| The POS says Offline | Keep billing. Bills are sent when the internet is back. Check **Day End** before closing for the night. |
+| The POS says Offline | Keep billing. Bills are sent when the internet is back. Check **Day End** before closing for the night. **Log out** is blocked until the internet is back, so nobody gets locked out. |
 | The POS says bills were refused by the server | Tell the owner and open **POS bills** in the admin app. |
 | A wrong price on the POS | Fix it in **Manage → Menu**; the POS picks up the change the next time it loads. |
 | An update to the app broke something | In Cloudflare, **mausam-admin → Deployments**, pick the version before it and choose **Rollback**. |

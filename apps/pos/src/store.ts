@@ -210,6 +210,7 @@ const K = {
   cursor: "mausam.pos.cursor",
   clock: "mausam.pos.clock",
   device: "mausam.pos.device",
+  kept: "mausam.pos.kept",
 } as const;
 
 /**
@@ -266,6 +267,9 @@ export function keepStorage() {
 export const storage = {
   token: () => read<string | null>(K.token, null),
   setToken: (t: string | null) => write(K.token, t),
+  /** The owner or a manager chose to keep this device logged in for good. */
+  kept: () => read<boolean>(K.kept, false),
+  setKept: (k: boolean) => write(K.kept, k || null),
   user: () => read<{ id: number; name: string; role: string } | null>(K.user, null),
   setUser: (u: { id: number; name: string; role: string } | null) => write(K.user, u),
   lang: () => read<Lang>(K.lang, DEFAULT_LANG),
