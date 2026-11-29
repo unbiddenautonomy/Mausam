@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+import { watchForUpdates } from "./update";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -10,5 +11,5 @@ createRoot(document.getElementById("root")!).render(
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/pos/sw.js", { scope: "/pos/" }).catch(() => {}));
+  window.addEventListener("load", () => watchForUpdates());
 }

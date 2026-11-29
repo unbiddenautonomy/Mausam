@@ -6,6 +6,7 @@ import { api, ApiError, fetchConfig, fetchDay, fetchRange, autoCounter, keepDevi
 import { translate, type Key } from "./i18n";
 import { Icon } from "./Icon";
 import { ordersDelay, usePolling } from "./polling";
+import { reloadApp, shouldAutoUpdate, useUpdateReady } from "./update";
 import {
   addItem, billCopies, billNumbersFull, cancelLocal, DELETED_REASON, EDITED_REASON, favouritesOf, orderFromBill, clockOffMinutes, keepStorage, onStorageChange, serverNow, storageBroken, byWaiter, changeQty, hasChoices, variationRows, itemSales, lineTag, mergeRemote, needsWaiter, newOrder, noteClosed, orderLabel, pruneBills, storage, takeBillNo, takeToken, toBill, totalsOf, unsent, usesTables,
   type Bill, type Choice, type Config, type Item, type ItemOption, type Order, type Payment, type Table,
@@ -273,6 +274,18 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
       window.removeEventListener("keydown", markActive);
     };
   }, [markActive]);
+
+  // A new version waiting: the Refresh button turns green, and it loads by itself once the screen is idle with no order open.
+  const updateReady = useUpdateReady();
+  const orderOpen = activeId !== null;
+  useEffect(() => {
+    if (!updateReady) return;
+    const tick = () => {
+      if (shouldAutoUpdate({ ready: true, idleMs: Date.now() - lastActive.current, orderOpen })) location.reload();
+    };
+    const id = window.setInterval(tick, 10_000);
+    return () => window.clearInterval(id);
+  }, [updateReady, orderOpen]);
 
   /** Sends this screen's order changes and takes in the other screens'. */
   const shareOrders = useCallback(async () => {
@@ -634,6 +647,11 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
           <span className="dot" /> <span className="net-label">{online ? t("online") : t("offline")}</span>
           {waiting > 0 && <> · {t("waiting", { n: waiting })}</>}
         </span>
+        {/* Turns green when a new version is waiting: a tap (or an idle screen with no order open) loads it. */}
+        <button className={`refresh-btn${updateReady ? " ready" : ""}`} onClick={() => void reloadApp()}
+          aria-label={updateReady ? t("update_ready") : t("refresh")} title={updateReady ? t("update_ready") : t("refresh")}>
+          <Icon name="refresh" size={15} /> <span className="refresh-label">{t("refresh")}</span>
+        </button>
         <div className="mb-wrap">
           <button className="user-btn" onClick={() => setMenu(menu === "user" ? null : "user")} aria-expanded={menu === "user"}>
             <Icon name="user" size={15} /> <span className="uname">{user?.name}</span> · {counter?.code} ▾
@@ -788,6 +806,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
           <button className="btn" onClick={() => (undo.run(), setUndo(null))}>↶ {t("undo")}</button>
         </div>
       ) : toast && <div className="toast" role="status">{toast}</div>}
+
       <PrintArea t={t} job={print} settings={s} config={config} onDone={() => setPrint(null)} />
     </div>
   );
