@@ -6,7 +6,7 @@ UPDATE menu_items SET name = trim(replace(name, ' (Oil)', '')),
 WHERE name IN ('Masala Pav (Oil)', 'Green Pav Bhaji (Oil)', 'Paneer Bhaji (Oil)', 'Mysore Dosa (Oil)', 'Paper (Oil)', 'Masala Dosa (Oil)')
   AND NOT EXISTS (SELECT 1 FROM menu_items m WHERE m.name = trim(replace(menu_items.name, ' (Oil)', '')));
 
--- Pav Bhaji and Pav Bhaji Butter are two tiles side by side (like 1 Pav Oil / Butter and Paper / Paper Butter), so
--- the butter one moves up from the end of the category, right after Pav Bhaji.
-UPDATE menu_items SET name = 'Pav Bhaji Butter', name_hi = 'पाव भाजी बटर', name_kn = 'ಪಾವ್ ಭಾಜಿ ಬಟರ್', sort = 25, active = 1, updated_at = datetime('now')
+-- Pav Bhaji Butter is its own tile (like 1 Pav Oil / Butter and Paper / Paper Butter), straight below Pav Bhaji on the
+-- 3-tile grid: after 1 Pav (Amul Butter), before Pulav.
+UPDATE menu_items SET name = 'Pav Bhaji Butter', name_hi = 'पाव भाजी बटर', name_kn = 'ಪಾವ್ ಭಾಜಿ ಬಟರ್', sort = 45, active = 1, updated_at = datetime('now')
 WHERE name = 'Butter Pav Bhaji' AND NOT EXISTS (SELECT 1 FROM menu_items WHERE name = 'Pav Bhaji Butter');
