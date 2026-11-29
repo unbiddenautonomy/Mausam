@@ -764,9 +764,12 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .modal, .dialog { border-radius: 12px; }
 .item.in .iname { padding: 0 20px; }
 
-/* The counter's old POS colours, asked for on 29-11-2026: the picked category is maroon; HOLD (n) and Invoice are soft
+/* The counter's old POS colours, asked for on 29-11-2026: the picked category is HOLD orange; HOLD (n) and Invoice are soft
    grey; HOLD is orange; CLOSE, Bill and Save & Print are light grey; Cancel is dark slate; Cash is pale green-grey. */
-.cat.on { background: #7d1d3f; border-color: #6a1735; color: #fff; }
+.cat.on { background: #e8791f; border-color: #c9661a; color: #fff; }
+/* Item tiles: names extra bold, the favourite star big and HOLD orange (29-11-2026). */
+.item .iname { font-weight: 800; color: #000; }
+.item .star { color: #e8791f; font-size: 1.45rem; line-height: 1; }
 .ticket-top .hold-btn { background: linear-gradient(#f4f4f5, #e1e1e4); border-color: #c4c4ca; color: #27272a; }
 .ticket-top .hold-btn:active { background: #d6d6da; }
 .actions .btn { background: linear-gradient(#f7f7f8, #e6e6e9); border-color: #c4c4ca; }
