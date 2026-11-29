@@ -794,7 +794,12 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .refresh-btn.ready:active { background: #17803a; }
 @media (max-width: 600px) { .refresh-label { display: none; } }
 
-/* The theme's one action colour: HOLD orange (selected category, HOLD, Item Master's New item). */
-:root { --accent: #e8791f; --accent-dark: #c9661a; }
-.btn.accent { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
-.btn.accent:active { background: #cf6a17; }
+/* The theme's one action colour, HOLD orange (29-11-2026): what's picked and the main button to press. The selected
+   category, the open screen in the menu bar, Dine-in / Parcel, the picked choice in the item pop-up, main buttons
+   (Save, New item) and "+ New item" under the categories. Cash, Cancel, Bill / Save / Close keep the old POS's colours. */
+:root { --accent: #e8791f; --accent-dark: #c9661a; --accent-press: #cf6a17; }
+.btn.primary, .btn.accent { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+.btn.primary:active, .btn.accent:active { background: var(--accent-press); }
+.mb.on { border-bottom-color: var(--accent); }
+.type-toggle button.on, .choice.on { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+.cat.add { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
