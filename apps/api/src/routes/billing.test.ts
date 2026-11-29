@@ -377,16 +377,25 @@ describe("Invoice screen: edit and delete a bill", () => {
     const b = bill(today);
     const old = bill(addDays(today, -2));
     await send([b, old]);
-    const r = await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`);
+    expect((await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`)).status).toBe(403);
+    expect((await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`, { pin: "9999" })).status).toBe(403);
+    expect((await app.db.prepare("SELECT status FROM pos_bills WHERE client_id = ?").bind(b.client_id).first())).toMatchObject({ status: "paid" });
+    const r = await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`, { pin: "1234" });
     expect(r.status).toBe(200);
     const row = await app.db.prepare("SELECT status, cancel_reason, flags FROM pos_bills WHERE client_id = ?").bind(b.client_id).first();
     expect(row).toMatchObject({ status: "cancelled", cancel_reason: "Deleted at the counter", flags: '["deleted"]' });
-    expect((await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`)).json).toMatchObject({ already: true });
-    expect((await app.call(staff, "POST", `/billing/bills/${old.client_id}/delete`)).status).toBe(409);
-    expect((await app.call(staff, "POST", "/billing/bills/nope-nope-nope/delete")).status).toBe(404);
+    expect((await app.call(staff, "POST", `/billing/bills/${b.client_id}/delete`, { pin: "1234" })).json).toMatchObject({ already: true });
+    expect((await app.call(staff, "POST", `/billing/bills/${old.client_id}/delete`, { pin: "1234" })).status).toBe(409);
+    expect((await app.call(staff, "POST", "/billing/bills/nope-nope-nope/delete", { pin: "1234" })).status).toBe(404);
     const { daily, sums } = await dayRows(today);
     expect(daily!.total).toBe(sums!.total);
   }, 60_000);
+
+  it("checks the logged-in person's own PIN for deleting a bill not sent yet", async () => {
+    expect((await app.call(staff, "POST", "/billing/check-pin", { pin: "9999" })).status).toBe(403);
+    expect((await app.call(staff, "POST", "/billing/check-pin", {})).status).toBe(403);
+    expect((await app.call(staff, "POST", "/billing/check-pin", { pin: "1234" })).status).toBe(200);
+  });
 });
 
 describe("the menu as on the old POS", () => {

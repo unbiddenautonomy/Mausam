@@ -393,6 +393,16 @@ function posDayStatements(db: D1Database, date: string): D1PreparedStatement[] {
  */
 const BILLS_PER_REQUEST = 20;
 
+/** The logged-in person's own PIN, for a step that needs it (deleting a bill). Throws 403 wrong_pin or 429. */
+export async function requireOwnPin(env: AppEnv["Bindings"], userId: number, pin: unknown): Promise<void> {
+  if (!validPin(pin)) throw new HttpError(403, "wrong_pin");
+  const me = await env.DB.prepare(`SELECT ${PIN_COLUMNS} FROM users WHERE id = ? AND active = 1`).bind(userId).first<PinUser>();
+  if (!me) throw new HttpError(403, "wrong_pin");
+  const check = await tryPin(env, me, pin);
+  if (check === "locked") throw new HttpError(429, "too_many_tries");
+  if (check === "wrong") throw new HttpError(403, "wrong_pin");
+}
+
 /** Send finished bills. Each one is saved, recognised as already saved, or refused with a reason. */
 /**
  * A manager or the owner allows a discount above the staff limit by typing their PIN on the POS. Wrong PINs count
@@ -757,6 +767,13 @@ async function billsBetween(db: D1Database, from: string, to: string) {
 }
 
 /** Every bill of a day from all screens, for the day summary on any screen (and reprints). */
+/** Checks the logged-in person's PIN only: deleting a bill this counter has not sent yet. */
+billing.post("/check-pin", anyPosUser, async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  await requireOwnPin(c.env, c.get("user").id, body.pin);
+  return c.json({ ok: true });
+});
+
 billing.get("/day", anyPosUser, async (c) => {
   const date = c.req.query("date") ?? businessDate();
   if (!isDate(date)) throw new HttpError(422, "invalid", { field: "date" });
@@ -765,11 +782,14 @@ billing.get("/day", anyPosUser, async (c) => {
 
 /**
  * Delete on the Invoice screen: a paid bill of today is kept as cancelled ("Deleted at the counter"), like the old
- * POS's delete, but it stays in the cancellations report (flagged "deleted"). Today's bills only.
+ * POS's delete, but it stays in the cancellations report (flagged "deleted"). Today's bills only. Needs the PIN of
+ * whoever is logged in (29-11-2026); wrong PINs count towards their account lock, like wrong logins.
  */
 billing.post("/bills/:client_id/delete", anyPosUser, async (c) => {
   const db = c.env.DB;
   const clientId = c.req.param("client_id");
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  await requireOwnPin(c.env, c.get("user").id, body.pin);
   const before = await db.prepare("SELECT id, bill_no, business_date, status, total FROM pos_bills WHERE client_id = ?")
     .bind(clientId).first<{ id: number; bill_no: string; business_date: string; status: string; total: number }>();
   if (!before) throw new HttpError(404, "not_found");
