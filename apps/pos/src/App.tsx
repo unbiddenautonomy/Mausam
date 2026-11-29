@@ -232,7 +232,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
   const [print, setPrint] = useState<PrintJob | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [starting, setStarting] = useState<Table | null>(null);
-  const [askLogout, setAskLogout] = useState(false);
+  const [askLogout, setAskLogout] = useState<null | "logout" | "end">(null);
   const [askKeep, setAskKeep] = useState(false);
   const [kept, setKept] = useState(storage.kept());
   const [toast, setToast] = useState<string | null>(null);
@@ -671,7 +671,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
               ) : (
                 <button className="dd-item" disabled={!online} title={online ? undefined : t("needs_internet")} onClick={() => (setMenu(null), setAskKeep(true))}>{t("keep_device")}</button>
               )}
-              <button className="dd-item danger" onClick={() => (setMenu(null), setAskLogout(true))}>{t("logout")}</button>
+              <button className="dd-item danger" onClick={() => (setMenu(null), setAskLogout("logout"))}>{t("logout")}</button>
             </Dropdown>
           )}
         </div>
@@ -756,7 +756,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
           onPrintItems={(date, list) => setPrint({ kind: "items", date, bills: list })}
           onOpen={showBill}
           onResend={(id) => void resend(id)}
-          onLogout={() => setAskLogout(true)}
+          onLogout={() => setAskLogout("end")}
         />
       )}
       {screen.kind === "items" && <ItemMaster t={t} lang={lang} config={config} isOwner={isOwner || isManager} online={online} onItemAdded={itemAdded} onChanged={() => void loadConfig()} />}
@@ -786,13 +786,13 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
           onClose={() => setView(null)} />
       )}
       {askLogout && (
-        <Modal t={t} title={t("logout_confirm")} onClose={() => setAskLogout(false)}>
+        <Modal t={t} title={t(askLogout === "end" ? "day_end_confirm" : "logout_confirm")} onClose={() => setAskLogout(null)}>
           {(orders.length > 0 || waiting > 0) && <p className="muted">{t("logged_out_note")}</p>}
           {kept && <p className="muted">{t("logout_kept_note")}</p>}
           {!online && <p className="banner bad">{t("logout_offline")}</p>}
           <div className="actions-row">
-            <button className="btn big" onClick={() => setAskLogout(false)}>{t("close")}</button>
-            <button className="btn big danger-solid" disabled={!online} onClick={onLogout}>{t("logout")}</button>
+            <button className="btn big" onClick={() => setAskLogout(null)}>{t("close")}</button>
+            <button className={askLogout === "end" ? "btn big danger-solid end-btn" : "btn big danger-solid"} disabled={!online} onClick={onLogout}>{t(askLogout === "end" ? "day_end_btn" : "logout")}</button>
           </div>
         </Modal>
       )}
@@ -1735,7 +1735,7 @@ function Summary({ t, config, bills, waiting, online, printing, onSync, onPrint,
         {printing && <button className="btn" onClick={() => onPrint(date, today)}>{t("print_summary")}</button>}
         {printing && <button className="btn" onClick={() => onPrintItems(date, today)}>{t("print_items")}</button>}
         <span className="grow" />
-        <button className="btn danger" disabled={!online} title={online ? undefined : t("logout_offline")} onClick={onLogout}>{t("logout")}</button>
+        <button className="btn danger end-btn" disabled={!online} title={online ? undefined : t("logout_offline")} onClick={onLogout}>{t("day_end_btn")}</button>
       </div>
       {waiters.length > 0 && (
         <>

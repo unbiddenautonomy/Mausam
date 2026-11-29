@@ -803,3 +803,6 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .mb.on { border-bottom-color: var(--accent); }
 .type-toggle button.on, .choice.on { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
 .cat.add { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
+
+/* Day End's last step says a bold "End" (29-11-2026): the manager ends the day there, then "Confirm" and End (it still logs this counter out). */
+.end-btn { font-weight: 800; letter-spacing: 0.02em; }
