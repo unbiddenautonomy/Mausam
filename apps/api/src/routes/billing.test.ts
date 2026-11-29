@@ -398,9 +398,9 @@ describe("the menu as on the old POS", () => {
     expect(names("Chinese")).toEqual(["Manchurian", "Chinese Bhel", "Bombay Bhel", "Manchurian Gravy", "Green Manchurian", "Manchow Soup",
       "Manchurian Rice Full", "Noodles", "Schezwan Noodles", "Schezwan Rice", "Singapore Noodles", "Singapore Rice", "Triple Rice",
       "Veg. Fried Rice", "Manchurian Noodles"]);
-    expect(names("Pav Bhaji").slice(0, 9)).toEqual(["Kora Pav", "Pav Bhaji", "1 Pav (Oil) (1 pc)", "1 Pav (Amul Butter) (1 pc)", "Pulav",
+    expect(names("Pav Bhaji").slice(0, 10)).toEqual(["Kora Pav", "Pav Bhaji", "Pav Bhaji Butter", "1 Pav (Oil) (1 pc)", "1 Pav (Amul Butter) (1 pc)", "Pulav",
       "Masala Pav", "Bhaji Tikka", "Jain Bhaji", "Green Pav Bhaji"]);
-    expect(names("Pav Bhaji").at(-1)).toBe("Butter Pav Bhaji");
+    expect(names("Pav Bhaji").at(-1)).toBe("Bhaji Moli");
     expect(names("Dosa")[0]).toBe("Cheese Masala Dosa");
     // No "(Oil)" the old POS didn't show; Special Pav Bhaji keeps its own.
     expect(names("Dosa").slice(1, 5)).toEqual(["Mysore Dosa", "Paper", "Paper (Amul Butter)", "Masala Dosa"]);
