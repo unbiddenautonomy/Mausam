@@ -390,7 +390,7 @@ describe("Invoice screen: edit and delete a bill", () => {
 });
 
 describe("the menu as on the old POS", () => {
-  it("has each category in the old POS's order, with Half ₹100 less than Full on four Chinese items", async () => {
+  it("has each category in the old POS's order, with the printed card's prices and Half choices on four Chinese items", async () => {
     const r = await app.call(staff, "GET", "/billing/config");
     const items = r.json.items as { name: string; category_id: number; price: number; variations: { name: string; price: number }[] | null; fav_sort: number | null; favourite: number }[];
     const cats = r.json.categories as { id: number; name: string }[];
@@ -411,7 +411,11 @@ describe("the menu as on the old POS", () => {
     expect(noodles.variations).toEqual([{ name: "Full", price: 28000 }, { name: "Half", price: 18000 }, { name: "Full Jain", price: 28000 }, { name: "Half Jain", price: 18000 }]);
     expect(items.find((i) => i.name === "Bombay Bhel")!.variations!.map((v) => v.name)).toEqual(["Regular", "Jain"]);
     expect(items.find((i) => i.name === "Green Pav Bhaji")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
-      .toEqual(["Oil 330", "Jain Oil 330", "Butter 370", "Jain Butter 370"]);
+      .toEqual(["Oil 330", "Jain Oil 330", "Butter 380", "Jain Butter 380"]);
+    // Prices from the printed menu card.
+    expect(items.find((i) => i.name === "Special Pav Bhaji (Oil)")!.price).toBe(30000);
+    expect(items.find((i) => i.name === "Manchurian")!.variations!.map((v) => v.price / 100)).toEqual([250, 200, 250, 200]);
+    expect(items.find((i) => i.name === "Chinese Bhel")!.variations!.map((v) => v.price / 100)).toEqual([260, 210, 260, 210]);
     // Pulav is just "Pulav", asking Oil or Butter and Full or Half.
     expect(items.find((i) => i.name === "Pulav")!.variations!.map((v) => `${v.name} ${v.price / 100}`))
       .toEqual(["Full Oil 300", "Half Oil 200", "Full Butter 370", "Half Butter 270"]);
