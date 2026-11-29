@@ -1373,7 +1373,6 @@ function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, on
   const f = find.trim().toLowerCase();
   const list = [...today].reverse().filter((b) => (mode === "all" || b.order_type === mode)
     && (!f || b.bill_no.toLowerCase().includes(f) || String(b.token ?? "") === f));
-  const sales = list.filter((b) => b.status === "paid").reduce((n, b) => n + b.total, 0);
   const cols = "minmax(130px, 1.1fr) 112px 90px 70px minmax(0, 1fr) minmax(0, 1fr) 64px 100px 64px 64px 64px 64px";
   return (
     <main className="summary invoices">
@@ -1386,8 +1385,6 @@ function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, on
           ))}
         </div>
         <input className="search" inputMode="numeric" placeholder={t("find_bill")} value={find} onChange={(e) => setFind(e.target.value)} />
-        <span className="grow" />
-        <strong className="todays-sales">{t("todays_sales")}: <span className="num">{formatINR(sales)}</span></strong>
       </div>
       <div className="rtable inv-table fit r-invoices" style={{ "--cols": cols } as React.CSSProperties}>
         <div className="rrow rhead">

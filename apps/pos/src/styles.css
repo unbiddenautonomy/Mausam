@@ -567,7 +567,6 @@ h3 { margin: 0; font-size: 1.05rem; }
 .icon-btn.danger { background: var(--bad-soft); border-color: #f0c2c0; }
 .invoices .report-head .search { max-width: 220px; min-height: 48px; }
 .invoices .type-toggle button { min-height: 50px; }
-.todays-sales { font-size: 1.3rem; }
 .rrow.cancelled .icon-btn { color: var(--text-2); }
 /* The old POS's report grids are wide: they scroll sideways on a narrow screen instead of squeezing. */
 .wide-table, .inv-table { overflow-x: auto; }
