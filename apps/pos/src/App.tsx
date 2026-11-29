@@ -535,26 +535,37 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
     showOrder(o);
   }
   /** Invoice → Delete: the bill is kept as cancelled ("Deleted at the counter"). One not sent yet changes here. */
-  async function deleteBill(b: Bill): Promise<boolean> {
+  /** Deletes a bill after the logged-in person's PIN: null when done, otherwise what to show under the PIN. */
+  async function deleteBill(b: Bill, pin: string): Promise<string | null> {
+    const failed = (e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) onLogout();
+      if (e instanceof ApiError && e.code === "wrong_pin") return t("wrong_pin");
+      if (e instanceof ApiError && e.status === 429) return t("login.too_many");
+      if (e instanceof ApiError && e.code === "not_today") return t("delete_not_today");
+      return t("delete_offline");
+    };
     const mine = storage.bills().find((x) => x.client_id === b.client_id);
     if (mine && !mine.synced) {
+      try {
+        await api("/billing/check-pin", { method: "POST", json: { pin } });
+      } catch (e) {
+        return failed(e);
+      }
       storage.setBills(cancelLocal(storage.bills(), b.client_id, DELETED_REASON).map((x) => (x.client_id === b.client_id ? { ...x, rejected: undefined } : x)));
       refreshBills();
       void sync();
       setToast(t("bill_deleted", { no: b.bill_no }));
-      return true;
+      return null;
     }
     try {
-      await api(`/billing/bills/${encodeURIComponent(b.client_id)}/delete`, { method: "POST" });
+      await api(`/billing/bills/${encodeURIComponent(b.client_id)}/delete`, { method: "POST", json: { pin } });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) onLogout();
-      else setToast(e instanceof ApiError && e.code === "not_today" ? t("delete_not_today") : t("delete_offline"));
-      return false;
+      return failed(e);
     }
     storage.setBills(cancelLocal(storage.bills(), b.client_id, DELETED_REASON));
     refreshBills();
     setToast(t("bill_deleted", { no: b.bill_no }));
-    return true;
+    return null;
   }
   function hold() {
     if (active?.lines.length) setToast(t("held"));
@@ -654,11 +665,11 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
         </button>
         <div className="mb-wrap">
           <button className="user-btn" onClick={() => setMenu(menu === "user" ? null : "user")} aria-expanded={menu === "user"}>
-            <Icon name="user" size={15} /> <span className="uname">{user?.name}</span> · {counter?.code} ▾
+            <Icon name="user" size={15} /> <span className="uname">{user?.name}</span> ▾
           </button>
           {menu === "user" && (
             <Dropdown align="right" onClose={() => setMenu(null)}>
-              <div className="dd-note">{user?.name} · {t("counter_code", { code: counter?.code ?? "" })}</div>
+              <div className="dd-note">{user?.name}</div>
               <div className="dd-langs">
                 {LANGUAGES.map((l) => <button key={l.code} className={`chip${lang === l.code ? " on" : ""}`} onClick={() => (setLang(l.code), setMenu(null))}>{l.label}</button>)}
               </div>
@@ -761,7 +772,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
       )}
       {screen.kind === "items" && <ItemMaster t={t} lang={lang} config={config} isOwner={isOwner || isManager} online={online} onItemAdded={itemAdded} onChanged={() => void loadConfig()} />}
       {screen.kind === "invoices" && (
-        <InvoiceScreen t={t} config={config} bills={bills} online={online} printing={printing}
+        <InvoiceScreen t={t} config={config} bills={bills} online={online} printing={printing} userName={user?.name ?? ""}
           onView={(b) => setView({ kind: "bill", bill: b })} onPrint={(b) => setPrint({ kind: "bill", bill: b, copy: "Duplicate" })}
           onEdit={editBill} onDelete={deleteBill} />
       )}
@@ -1360,9 +1371,9 @@ function useDayBills(date: string, online: boolean, mine: Bill[], reload = 0): B
  * View, Print, Edit (opens it on the Billing screen with Update Bill) and Delete (kept as cancelled). Today's Sales at
  * the foot.
  */
-function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, onEdit, onDelete }: {
-  t: T; config: Config; bills: Bill[]; online: boolean; printing: boolean;
-  onView: (b: Bill) => void; onPrint: (b: Bill) => void; onEdit: (b: Bill) => void; onDelete: (b: Bill) => Promise<boolean>;
+function InvoiceScreen({ t, config, bills, online, printing, userName, onView, onPrint, onEdit, onDelete }: {
+  t: T; config: Config; bills: Bill[]; online: boolean; printing: boolean; userName: string;
+  onView: (b: Bill) => void; onPrint: (b: Bill) => void; onEdit: (b: Bill) => void; onDelete: (b: Bill, pin: string) => Promise<string | null>;
 }) {
   const [reload, setReload] = useState(0);
   const today = useDayBills(businessDate(), online, bills, reload);
@@ -1370,6 +1381,8 @@ function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, on
   const [find, setFind] = useState("");
   const [asking, setAsking] = useState<Bill | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
   const f = find.trim().toLowerCase();
   const list = [...today].reverse().filter((b) => (mode === "all" || b.order_type === mode)
     && (!f || b.bill_no.toLowerCase().includes(f) || String(b.token ?? "") === f));
@@ -1407,7 +1420,7 @@ function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, on
               <button className="icon-btn" onClick={() => onView(b)} aria-label={t("view")} title={t("view")}><Icon name="eye" /></button>
               <button className="icon-btn" onClick={() => onPrint(b)} disabled={!printing} aria-label={t("print")} title={printing ? t("print") : t("no_printer")}><Icon name="print" /></button>
               <button className="icon-btn" onClick={() => onEdit(b)} disabled={!live} aria-label={t("edit")} title={t("edit")}><Icon name="pencil" /></button>
-              <button className="icon-btn danger" onClick={() => setAsking(b)} disabled={!live} aria-label={t("delete")} title={t("delete")}><Icon name="trash" /></button>
+              <button className="icon-btn danger" onClick={() => (setAsking(b), setPin(""), setPinError(null))} disabled={!live} aria-label={t("delete")} title={t("delete")}><Icon name="trash" /></button>
             </div>
           );
         })}
@@ -1417,15 +1430,27 @@ function InvoiceScreen({ t, config, bills, online, printing, onView, onPrint, on
       {asking && (
         <Modal t={t} title={t("delete_confirm", { no: asking.bill_no })} onClose={() => setAsking(null)}>
           <p className="muted">{t("delete_note", { amount: formatINR(asking.total) })}</p>
+          <h3>{t("delete_pin", { name: userName })}</h3>
+          <div className="display num" aria-live="polite">{"●".repeat(pin.length).padEnd(4, "○")}</div>
+          {pinError && <div className="error" role="alert">{pinError}</div>}
+          <Keypad onKey={(k) => {
+            setPinError(null);
+            if (k === "⌫") return setPin(pin.slice(0, -1));
+            if (busy || pin.length >= 4) return;
+            setPin(pin + k);
+          }} keys={PIN_KEYS} />
           <div className="actions-row">
             <button className="btn big" onClick={() => setAsking(null)}>{t("close")}</button>
-            <button className="btn big danger-solid" disabled={busy} onClick={async () => {
+            <button className="btn big danger-solid" disabled={busy || pin.length !== 4} onClick={async () => {
               setBusy(true);
-              const ok = await onDelete(asking);
+              const error = await onDelete(asking, pin);
               setBusy(false);
-              if (ok) {
+              if (error === null) {
                 setAsking(null);
                 setReload((n) => n + 1);
+              } else {
+                setPin("");
+                setPinError(error);
               }
             }}>🗑 {t("delete")}</button>
           </div>
