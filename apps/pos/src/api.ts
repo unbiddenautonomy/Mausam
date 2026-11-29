@@ -50,6 +50,16 @@ export async function logout(): Promise<void> {
     await Promise.race([api("/auth/logout", { method: "POST" }).catch(() => {}), wait]);
   }
   storage.setToken(null);
+  storage.setKept(false);
+}
+
+/**
+ * Keeps this device logged in for good, with the owner's or a manager's PIN (`keep: true`), or goes back to a normal
+ * login that runs out after 60 days (`keep: false`). Needs the internet.
+ */
+export async function keepDevice(keep: boolean, approverId?: number, pin?: string): Promise<void> {
+  await api("/auth/keep", { method: "POST", json: keep ? { keep, approver_id: approverId, pin } : { keep } });
+  storage.setKept(keep);
 }
 
 export async function fetchConfig(): Promise<Config> {

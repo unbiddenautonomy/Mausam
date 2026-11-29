@@ -9,6 +9,16 @@ import { HttpError } from "./http";
 const ITERATIONS = 20_000;
 const LEGACY_ITERATIONS = 100_000;
 const SESSION_DAYS = 60;
+/**
+ * A login the owner or a manager chose to keep on its device (the counter PC): it never runs out, with or without
+ * internet. It still ends on Log out, when the owner changes that person's PIN, or when the account is switched off.
+ */
+export const NEVER_EXPIRES = "9999-12-31T00:00:00.000Z";
+
+/** When a normal login made now runs out. */
+export function sessionExpiry(now = Date.now()): string {
+  return new Date(now + SESSION_DAYS * 86_400_000).toISOString();
+}
 
 function toHex(buf: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -65,7 +75,7 @@ export function normalisePhone(phone: unknown): string | null {
 
 export async function createSession(db: D1Database, userId: number): Promise<string> {
   const token = randomHex(32);
-  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString();
+  const expires = sessionExpiry();
   await db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)").bind(token, userId, expires).run();
   return token;
 }

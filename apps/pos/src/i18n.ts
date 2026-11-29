@@ -3,6 +3,16 @@
 import type { Lang } from "@mausam/shared";
 
 const en = {
+  "keep_device": "Keep this device logged in",
+  "keep_note": "The owner or a manager types their PIN. This device then never asks for a login again, with or without internet, until someone taps Log out.",
+  "keep_wrong": "That PIN is wrong.",
+  "keep_no_approver": "Add a manager or the owner in the admin app first.",
+  "kept": "Stays logged in",
+  "keep_off": "Turn off",
+  "kept_done": "This device now stays logged in.",
+  "needs_internet": "This needs the internet.",
+  "logout_offline": "No internet: after logging out, nobody could log back in. Log out once the internet is back.",
+  "logout_kept_note": "This device was kept logged in. After logging out it needs a login (and the internet) again.",
   "app.title": "Mausam POS",
   "login.title": "Log in to the counter",
   "login.phone": "Phone number",
@@ -282,6 +292,16 @@ export type Key = keyof typeof en;
 type Dict = Partial<Record<Key, string>>;
 
 const hi: Dict = {
+  "keep_device": "इस डिवाइस को लॉग इन रखें",
+  "keep_note": "मालिक या मैनेजर अपना पिन डालें। फिर यह डिवाइस दोबारा लॉग इन नहीं मांगेगा, इंटरनेट हो या न हो, जब तक कोई लॉग आउट न दबाए।",
+  "keep_wrong": "यह पिन गलत है।",
+  "keep_no_approver": "पहले एडमिन ऐप में मैनेजर या मालिक जोड़ें।",
+  "kept": "लॉग इन रहेगा",
+  "keep_off": "बंद करें",
+  "kept_done": "यह डिवाइस अब लॉग इन रहेगा।",
+  "needs_internet": "इसके लिए इंटरनेट चाहिए।",
+  "logout_offline": "इंटरनेट नहीं है: लॉग आउट के बाद कोई दोबारा लॉग इन नहीं कर पाएगा। इंटरनेट आने पर लॉग आउट करें।",
+  "logout_kept_note": "यह डिवाइस लॉग इन रखा गया था। लॉग आउट के बाद फिर से लॉग इन (और इंटरनेट) चाहिए।",
   "login.title": "काउंटर पर लॉग इन करें",
   "login.phone": "फ़ोन नंबर",
   "login.pin": "पिन",
@@ -547,6 +567,16 @@ const hi: Dict = {
 };
 
 const kn: Dict = {
+  "keep_device": "ಈ ಸಾಧನವನ್ನು ಲಾಗ್ ಇನ್ ಆಗಿಯೇ ಇಡಿ",
+  "keep_note": "ಮಾಲೀಕರು ಅಥವಾ ಮ್ಯಾನೇಜರ್ ತಮ್ಮ ಪಿನ್ ಹಾಕಬೇಕು. ನಂತರ ಯಾರಾದರೂ ಲಾಗ್ ಔಟ್ ಒತ್ತುವವರೆಗೆ, ಇಂಟರ್ನೆಟ್ ಇರಲಿ ಇಲ್ಲದಿರಲಿ, ಈ ಸಾಧನ ಮತ್ತೆ ಲಾಗ್ ಇನ್ ಕೇಳುವುದಿಲ್ಲ.",
+  "keep_wrong": "ಈ ಪಿನ್ ತಪ್ಪಾಗಿದೆ.",
+  "keep_no_approver": "ಮೊದಲು ಅಡ್ಮಿನ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಮ್ಯಾನೇಜರ್ ಅಥವಾ ಮಾಲೀಕರನ್ನು ಸೇರಿಸಿ.",
+  "kept": "ಲಾಗ್ ಇನ್ ಆಗಿಯೇ ಇರುತ್ತದೆ",
+  "keep_off": "ಆಫ್ ಮಾಡಿ",
+  "kept_done": "ಈ ಸಾಧನ ಈಗ ಲಾಗ್ ಇನ್ ಆಗಿಯೇ ಇರುತ್ತದೆ.",
+  "needs_internet": "ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.",
+  "logout_offline": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ: ಲಾಗ್ ಔಟ್ ಆದ ಮೇಲೆ ಯಾರೂ ಮತ್ತೆ ಲಾಗ್ ಇನ್ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಬಂದ ಮೇಲೆ ಲಾಗ್ ಔಟ್ ಮಾಡಿ.",
+  "logout_kept_note": "ಈ ಸಾಧನವನ್ನು ಲಾಗ್ ಇನ್ ಆಗಿಯೇ ಇಡಲಾಗಿತ್ತು. ಲಾಗ್ ಔಟ್ ಆದ ಮೇಲೆ ಮತ್ತೆ ಲಾಗ್ ಇನ್ (ಮತ್ತು ಇಂಟರ್ನೆಟ್) ಬೇಕು.",
   "login.title": "ಕೌಂಟರ್‌ಗೆ ಲಾಗ್ ಇನ್",
   "login.phone": "ಫೋನ್ ಸಂಖ್ಯೆ",
   "login.pin": "ಪಿನ್",

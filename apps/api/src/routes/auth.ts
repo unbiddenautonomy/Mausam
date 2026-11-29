@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
-import { createSession, hashPin, normalisePhone, requireAuth, validPin } from "../lib/auth";
+import { createSession, hashPin, NEVER_EXPIRES, sessionExpiry, normalisePhone, requireAuth, validPin } from "../lib/auth";
 import { HttpError, requireText } from "../lib/http";
 import { audit } from "../lib/db";
 import { PIN_COLUMNS, tryPin, type PinUser } from "../lib/pin";
@@ -81,6 +81,34 @@ auth.post("/login", async (c) => {
 auth.use("/me", requireAuth);
 auth.use("/logout", requireAuth);
 auth.use("/pin", requireAuth);
+auth.use("/keep", requireAuth);
+
+/**
+ * Keeps this device logged in for good (`keep: true`), or goes back to a normal 60-day login (`keep: false`).
+ * Keeping needs the owner's or a manager's PIN, typed on the device; wrong PINs count towards their account lock.
+ */
+auth.post("/keep", async (c) => {
+  const body = await c.req.json<Record<string, unknown>>();
+  const token = (c.req.header("Authorization") ?? "").slice(7);
+  const db = c.env.DB;
+  if (body.keep !== true) {
+    await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(sessionExpiry(), token).run();
+    return c.json({ kept: false });
+  }
+  const id = Number(body.approver_id);
+  if (!Number.isInteger(id) || id < 1 || !validPin(body.pin)) throw new HttpError(403, "wrong_pin");
+  const approver = await db.prepare(`SELECT ${PIN_COLUMNS} FROM users WHERE id = ? AND active = 1 AND role IN ('owner', 'manager')`)
+    .bind(id)
+    .first<PinUser>();
+  if (!approver) throw new HttpError(403, "wrong_pin");
+  const check = await tryPin(c.env, approver, body.pin);
+  if (check === "locked") throw new HttpError(429, "too_many_tries");
+  if (check === "wrong") throw new HttpError(403, "wrong_pin");
+  const me = c.get("user");
+  await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(NEVER_EXPIRES, token).run();
+  await audit(db, "users", me.id, "update", null, { device_kept_logged_in: true, approved_by: approver.id }, approver.id);
+  return c.json({ kept: true, approved_by: approver.name });
+});
 
 auth.get("/me", (c) => c.json({ user: c.get("user") }));
 

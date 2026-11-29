@@ -6,7 +6,8 @@ import react from "@vitejs/plugin-react";
 
 /**
  * Names the service worker's cache after this build, so each new build starts a fresh cache and the old one, with
- * last build's files, is deleted when the new worker takes over.
+ * last build's files, is deleted when the new worker takes over. Also gives the worker this build's file list, so it
+ * saves them all as it installs: the POS then opens with no internet even right after its first visit or an update.
  */
 function versionServiceWorker(): Plugin {
   let outDir = "dist";
@@ -20,8 +21,11 @@ function versionServiceWorker(): Plugin {
       const file = join(outDir, "sw.js");
       const version = createHash("sha1").update(Object.keys(bundle).sort().join("\n")).digest("hex").slice(0, 10);
       const src = readFileSync(file, "utf8");
-      const out = src.replace(/(const CACHE = "mausam-[a-z]+-)v1"/, `$1${version}"`);
-      if (out === src) throw new Error("sw.js: cache name not found");
+      const assets = Object.keys(bundle).filter((f) => f.startsWith("assets/")).sort().map((f) => `/pos/${f}`);
+      const named = src.replace(/(const CACHE = "mausam-[a-z]+-)v1"/, `$1${version}"`);
+      if (named === src) throw new Error("sw.js: cache name not found");
+      const out = named.replace("const ASSETS = [];", `const ASSETS = ${JSON.stringify(assets)};`);
+      if (out === named) throw new Error("sw.js: asset list not found");
       writeFileSync(file, out);
     },
   };

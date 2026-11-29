@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { createPortal } from "react-dom";
 import { businessDate, changeDue, financialYear, formatINR, formatTime, LANGUAGES, setDateLang, rupeesToPaise, type BillPayMode, type Lang } from "@mausam/shared";
 import { uid } from "./store";
-import { api, ApiError, fetchConfig, fetchDay, fetchRange, autoCounter, logout, nextToken, resendBill, syncBills, syncOrders } from "./api";
+import { api, ApiError, fetchConfig, fetchDay, fetchRange, autoCounter, keepDevice, logout, nextToken, resendBill, syncBills, syncOrders } from "./api";
 import { translate, type Key } from "./i18n";
 import { Icon } from "./Icon";
 import { ordersDelay, usePolling } from "./polling";
@@ -72,6 +72,7 @@ function Login({ t, lang, setLang, onDone }: { t: T; lang: Lang; setLang: (l: La
     try {
       const r = await api<{ token: string; user: { id: number; name: string; role: string; language: Lang } }>("/auth/login", { method: "POST", json: { phone, pin: p } });
       storage.setToken(r.token);
+      storage.setKept(false);
       storage.setUser({ id: r.user.id, name: r.user.name, role: r.user.role });
       onDone();
     } catch (e) {
@@ -231,6 +232,8 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
   const [view, setView] = useState<View | null>(null);
   const [starting, setStarting] = useState<Table | null>(null);
   const [askLogout, setAskLogout] = useState(false);
+  const [askKeep, setAskKeep] = useState(false);
+  const [kept, setKept] = useState(storage.kept());
   const [toast, setToast] = useState<string | null>(null);
   /** A message with an Undo button, shown for a few seconds after something is thrown away without asking. */
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
@@ -642,6 +645,14 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
                 {LANGUAGES.map((l) => <button key={l.code} className={`chip${lang === l.code ? " on" : ""}`} onClick={() => (setLang(l.code), setMenu(null))}>{l.label}</button>)}
               </div>
               {canReport && <a className="dd-item" href="/" onClick={() => setMenu(null)}>{t("admin_app")} <span className="muted small">↗</span></a>}
+              {kept ? (
+                <button className="dd-item" disabled={!online} title={online ? undefined : t("needs_internet")}
+                  onClick={() => (setMenu(null), void keepDevice(false).then(() => setKept(false), () => setToast(t("needs_internet"))))}>
+                  ✓ {t("kept")} · <span className="muted small">{t("keep_off")}</span>
+                </button>
+              ) : (
+                <button className="dd-item" disabled={!online} title={online ? undefined : t("needs_internet")} onClick={() => (setMenu(null), setAskKeep(true))}>{t("keep_device")}</button>
+              )}
               <button className="dd-item danger" onClick={() => (setMenu(null), setAskLogout(true))}>{t("logout")}</button>
             </Dropdown>
           )}
@@ -759,11 +770,17 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
       {askLogout && (
         <Modal t={t} title={t("logout_confirm")} onClose={() => setAskLogout(false)}>
           {(orders.length > 0 || waiting > 0) && <p className="muted">{t("logged_out_note")}</p>}
+          {kept && <p className="muted">{t("logout_kept_note")}</p>}
+          {!online && <p className="banner bad">{t("logout_offline")}</p>}
           <div className="actions-row">
             <button className="btn big" onClick={() => setAskLogout(false)}>{t("close")}</button>
-            <button className="btn big danger-solid" onClick={onLogout}>{t("logout")}</button>
+            <button className="btn big danger-solid" disabled={!online} onClick={onLogout}>{t("logout")}</button>
           </div>
         </Modal>
+      )}
+      {askKeep && (
+        <KeepDialog t={t} config={config} onClose={() => setAskKeep(false)}
+          onDone={() => (setAskKeep(false), setKept(true), setToast(t("kept_done")))} />
       )}
       {undo ? (
         <div className="toast undo-toast" role="status">
@@ -780,6 +797,61 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
 
 /** Open pop-ups, newest last: Esc closes only the top one. */
 const openModals: object[] = [];
+
+/**
+ * Keeps this device logged in for good: the owner or a manager picks their name and types their PIN. From then on the
+ * device never asks for a login, with or without internet, until someone taps Log out.
+ */
+function KeepDialog({ t, config, onClose, onDone }: { t: T; config: Config; onClose: () => void; onDone: () => void }) {
+  const approvers = config.approvers ?? [];
+  const [who, setWho] = useState<number | null>(approvers.length === 1 ? approvers[0].id : null);
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(p: string) {
+    if (who === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await keepDevice(true, who, p);
+      onDone();
+    } catch (e) {
+      setPin("");
+      setError(e instanceof ApiError ? (e.status === 429 ? t("login.too_many") : t("keep_wrong")) : t("needs_internet"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function press(k: string) {
+    setError(null);
+    if (k === "⌫") return setPin(pin.slice(0, -1));
+    if (busy || pin.length >= 4) return;
+    const next = pin + k;
+    setPin(next);
+    if (next.length === 4) void submit(next);
+  }
+  return (
+    <Modal t={t} title={t("keep_device")} onClose={onClose}>
+      <p className="muted">{t("keep_note")}</p>
+      {!approvers.length ? <p className="banner bad">{t("keep_no_approver")}</p> : (
+        <>
+          <div className="lang-row">
+            {approvers.map((a) => <button key={a.id} className={`chip${who === a.id ? " on" : ""}`} onClick={() => (setWho(a.id), setPin(""), setError(null))}>{a.name}</button>)}
+          </div>
+          {who !== null && (
+            <>
+              <h3>{t("login.pin")}</h3>
+              <div className="display num" aria-live="polite">{"●".repeat(pin.length).padEnd(4, "○")}</div>
+              {error && <div className="error" role="alert">{error}</div>}
+              <Keypad onKey={press} keys={PIN_KEYS} />
+            </>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
+const PIN_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
 
 function Modal({ t, title, onClose, className = "", children }: {
   t: T; title?: React.ReactNode; onClose: () => void; className?: string; children: React.ReactNode;
@@ -1644,7 +1716,7 @@ function Summary({ t, config, bills, waiting, online, printing, onSync, onPrint,
         {printing && <button className="btn" onClick={() => onPrint(date, today)}>{t("print_summary")}</button>}
         {printing && <button className="btn" onClick={() => onPrintItems(date, today)}>{t("print_items")}</button>}
         <span className="grow" />
-        <button className="btn danger" onClick={onLogout}>{t("logout")}</button>
+        <button className="btn danger" disabled={!online} title={online ? undefined : t("logout_offline")} onClick={onLogout}>{t("logout")}</button>
       </div>
       {waiters.length > 0 && (
         <>
