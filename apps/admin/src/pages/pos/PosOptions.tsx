@@ -43,15 +43,14 @@ export function PosOptionsPage() {
         {toggle("waiter_required", t("posset.waiter_required"), t("posset.waiter_required_help"))}
         {toggle("use_tables", t("posset.tables"), t("posset.tables_help"))}
         {toggle("printing", t("posset.printing"), t("posset.printing_help"))}
-        {s.printing && (
-          <div className="field">
-            <span className="label">{t("posset.copies_dine_in")}</span>
-            <Segmented<string> value={String(s.bill_copies_dine_in ?? 1)} onChange={(v) => setF({ ...s, bill_copies_dine_in: Number(v) })} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} />
-            <span className="label">{t("posset.copies")}</span>
-            <Segmented<string> value={String(s.bill_copies)} onChange={(v) => setF({ ...s, bill_copies: Number(v) })} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} />
-            <span className="muted small">{t("posset.copies_help")}</span>
-          </div>
-        )}
+        {/* Copies apply on every device that prints, including one that found its USB printer by itself. */}
+        <div className="field">
+          <span className="label">{t("posset.copies_dine_in")}</span>
+          <Segmented<string> value={String(s.bill_copies_dine_in ?? 1)} onChange={(v) => setF({ ...s, bill_copies_dine_in: Number(v) })} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} />
+          <span className="label">{t("posset.copies")}</span>
+          <Segmented<string> value={String(s.bill_copies)} onChange={(v) => setF({ ...s, bill_copies: Number(v) })} options={["1", "2", "3"].map((n) => ({ value: n, label: n }))} />
+          <span className="muted small">{t("posset.copies_help")}</span>
+        </div>
         <Field label={t("posset.discount_limit_rs")} help={t("posset.discount_limit_rs_help")} htmlFor="g-disc-rs">
           <input id="g-disc-rs" className="input num" inputMode="numeric" value={String(Math.round((s.discount_limit_paise ?? 0) / 100))}
             onChange={(e) => setF({ ...s, discount_limit_paise: Math.min(100000, Number(e.target.value.replace(/\D/g, "") || 0)) * 100 })} />
