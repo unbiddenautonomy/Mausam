@@ -475,7 +475,8 @@ h3 { margin: 0; font-size: 1.05rem; }
   html, body { background: #fff; height: auto; margin: 0; }
   #root { display: none; }
   #print-root { display: block; }
-  .receipt { width: 72mm; margin: 0 auto; padding: 2mm 0 6mm; font-family: Arial, "Helvetica Neue", sans-serif; font-size: 12px; color: #000; line-height: 1.3; }
+  /* 3 mm clear on each side of the 72 mm printable width, so nothing sits on the paper's edge. */
+  .receipt { box-sizing: border-box; width: 72mm; margin: 0 auto; padding: 2mm 3mm 6mm; font-family: Arial, "Helvetica Neue", sans-serif; font-size: 12px; color: #000; line-height: 1.3; }
   .receipt hr { border: 0; border-top: 1px dashed #000; margin: 3px 0; }
   .receipt hr.thin { border-top-style: solid; }
   .p-big { font-size: 15px; font-weight: bold; }
@@ -792,6 +793,16 @@ button.lx:hover, button.lx:active { color: var(--bad); border-color: #f3c7c2; ba
 .refresh-btn.ready { background: #1f9d48; border-color: #1f9d48; font-weight: 700; }
 .refresh-btn.ready:active { background: #17803a; }
 @media (max-width: 600px) { .refresh-label { display: none; } }
+
+/* This device's receipt printer in the title bar: green when bills will print, grey when Save only saves. */
+.printer-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.18); background: transparent; color: #fff; font-weight: 500; font-size: 0.85rem; }
+.printer-chip.on { background: #1f9d48; border-color: #1f9d48; font-weight: 700; }
+.printer-chip.off { color: rgba(255,255,255,0.75); }
+@media (max-width: 600px) { .printer-label { display: none; } }
+.printer-dialog .banner { border-radius: 10px; font-weight: 500; }
+.banner.good { background: var(--good-soft); color: var(--good); }
+.printer-dialog .chips, .printer-dialog .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* The theme's one action colour, HOLD orange (29-11-2026): what's picked and the main button to press. The selected
    category, the open screen in the menu bar, Dine-in / Parcel, the picked choice in the item pop-up, main buttons

@@ -7,6 +7,7 @@ import { translate, type Key } from "./i18n";
 import { Icon } from "./Icon";
 import { ordersDelay, usePolling } from "./polling";
 import { reloadApp, shouldAutoUpdate, useUpdateReady } from "./update";
+import { shouldPrint, usePrinter, type Printer, type PrinterMode } from "./printer";
 import {
   addItem, billCopies, billNumbersFull, cancelLocal, DELETED_REASON, EDITED_REASON, favouritesOf, orderFromBill, clockOffMinutes, keepStorage, onStorageChange, serverNow, storageBroken, byWaiter, changeQty, hasChoices, variationRows, itemSales, lineTag, mergeRemote, needsWaiter, newOrder, noteClosed, orderLabel, pruneBills, storage, takeBillNo, takeToken, toBill, totalsOf, unsent, usesTables,
   type Bill, type Choice, type Config, type Item, type ItemOption, type Order, type Payment, type Table,
@@ -235,6 +236,9 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
   const [askLogout, setAskLogout] = useState<null | "logout" | "end">(null);
   const [askKeep, setAskKeep] = useState(false);
   const [kept, setKept] = useState(storage.kept());
+  /** This device's receipt printer: found over USB, or set to always / never print. */
+  const printer = usePrinter();
+  const [askPrinter, setAskPrinter] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   /** A message with an Undo button, shown for a few seconds after something is thrown away without asking. */
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
@@ -397,7 +401,8 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
     );
   }
   const s = config.settings;
-  const printing = !!s.printing;
+  // Prints while this device's USB printer is plugged in (or it's set to always print); see shouldPrint.
+  const printing = shouldPrint({ mode: printer.mode, supported: printer.supported, present: printer.present, options: !!s.printing });
   const tablesOn = usesTables(config);
   const user = storage.user();
   const canReport = user?.role === "owner" || user?.role === "manager";
@@ -658,6 +663,11 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
           <span className="dot" /> <span className="net-label">{online ? t("online") : t("offline")}</span>
           {waiting > 0 && <> · {t("waiting", { n: waiting })}</>}
         </span>
+        {/* Printer: green when bills will print on this device. A tap shows why, and connects one. */}
+        <button className={`printer-chip ${printing ? "on" : "off"}`} onClick={() => setAskPrinter(true)}
+          aria-label={printing ? t("printer_ready") : t("no_printer")} title={printing ? t("printer_ready") : t("no_printer")}>
+          <Icon name="print" size={15} /> <span className="printer-label">{printing ? t("printer_ready") : t("no_printer_short")}</span>
+        </button>
         {/* Turns green when a new version is waiting: a tap (or an idle screen with no order open) loads it. */}
         <button className={`refresh-btn${updateReady ? " ready" : ""}`} onClick={() => void reloadApp()}
           aria-label={updateReady ? t("update_ready") : t("refresh")} title={updateReady ? t("update_ready") : t("refresh")}>
@@ -735,7 +745,7 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
       {screen.kind === "billing" && active && (
         <OrderScreen
           key={active.id}
-          t={t} lang={lang} config={config} order={active} update={update} held={held} online={online}
+          t={t} lang={lang} config={config} order={active} update={update} held={held} online={online} printing={printing}
           openWith={openWith}
           onHold={hold} onClose={closeBill} onPickHeld={(o) => showOrder(o)}
           onSavePrint={saveAndPrint} onBill={(copy) => billFor(active, copy)} onType={setType} onItemAdded={itemAdded}
@@ -818,12 +828,60 @@ function Counter({ t, lang, setLang, onLogout, onCounterTaken }: {
         </div>
       ) : toast && <div className="toast" role="status">{toast}</div>}
 
+      {askPrinter && (
+        <PrinterDialog t={t} printer={printer} options={!!s.printing} printing={printing} onClose={() => setAskPrinter(false)}
+          onToast={setToast} onTest={() => setPrint({ kind: "table", title: t("test_print"), sub: (s.bill_header || "").split("\n")[0], cols: "1fr", head: [t("printer_ready")], rows: [] })} />
+      )}
       <PrintArea t={t} job={print} settings={s} config={config} onDone={() => setPrint(null)} />
     </div>
   );
 }
 
 /* ---------------- Pop-ups and menus: every one has ✕, closes on Esc and on a tap outside it ---------------- */
+
+/**
+ * This device's receipt printer. Chrome can see a USB printer once it's picked here; after that the POS knows when it's
+ * plugged in and switched on, and Save becomes Save & Print. A device whose browser can't look (an iPad, Firefox) can be
+ * set to always print instead.
+ */
+function PrinterDialog({ t, printer, options, printing, onClose, onToast, onTest }: {
+  t: T; printer: Printer; options: boolean; printing: boolean; onClose: () => void; onToast: (s: string) => void; onTest: () => void;
+}) {
+  const modes: { mode: PrinterMode; key: Key }[] = [
+    { mode: "auto", key: "printer_mode_auto" }, { mode: "always", key: "printer_mode_always" }, { mode: "never", key: "printer_mode_never" },
+  ];
+  const status: Key = printer.mode === "never" ? "printer_never_note"
+    : printer.mode === "always" ? "printer_always_note"
+    : !printer.supported ? (options ? "printer_unsupported_on" : "printer_unsupported_off")
+    : !printer.paired ? "printer_not_paired"
+    : printer.present ? "printer_found" : "printer_unplugged";
+  async function connect() {
+    const r = await printer.connect();
+    if (r === "failed") onToast(t("printer_connect_failed"));
+  }
+  return (
+    <Modal t={t} title={t("printer")} onClose={onClose} className="printer-dialog">
+      <div className={`banner ${printing ? "good" : "bad"}`}>
+        <strong>{printing ? t("printer_ready") : t("no_printer")}</strong><br />
+        {t(status, { name: printer.paired?.name ?? "" })}
+      </div>
+      <div className="chips" role="radiogroup" aria-label={t("printer")}>
+        {modes.map((m) => (
+          <button key={m.mode} role="radio" aria-checked={printer.mode === m.mode} className={`chip${printer.mode === m.mode ? " on" : ""}`}
+            onClick={() => printer.setMode(m.mode)}>{t(m.key)}</button>
+        ))}
+      </div>
+      {printer.mode === "auto" && printer.supported && (
+        <div className="row-btns">
+          <button className="btn big primary" onClick={() => void connect()}><Icon name="print" /> {printer.paired ? t("printer_change") : t("printer_connect")}</button>
+          {printer.paired && <button className="btn big" onClick={printer.forget}>{t("printer_forget")}</button>}
+        </div>
+      )}
+      <p className="muted small">{t("printer_help")}</p>
+      {printing && <button className="btn big" onClick={onTest}>{t("test_print")}</button>}
+    </Modal>
+  );
+}
 
 /** Open pop-ups, newest last: Esc closes only the top one. */
 const openModals: object[] = [];
@@ -1096,15 +1154,16 @@ type OrderDialog = "pay" | "waiter" | "waiter_then_pay" | "waiter_then_save" | "
 /** A tile's price as the old POS shows it: "₹ 220.00". */
 const tilePrice = (paise: number) => `₹ ${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function OrderScreen({ t, lang, config, order, update, held, online, openWith, onHold, onClose, onPickHeld, onSavePrint, onBill, onType, onPaid, onCancel, onItemAdded, onUpdate, onInvoices }: {
+function OrderScreen({ t, lang, config, order, update, held, online, printing, openWith, onHold, onClose, onPickHeld, onSavePrint, onBill, onType, onPaid, onCancel, onItemAdded, onUpdate, onInvoices }: {
   t: T; lang: Lang; config: Config; order: Order; update: (fn: (o: Order) => Order) => void; held: Order[]; online: boolean;
+  /** Bills print on this device (see shouldPrint): Save & Print, or plain Save. */
+  printing: boolean;
   openWith: "pay" | null; onHold: () => void; onClose: () => void; onPickHeld: (o: Order) => void;
   onSavePrint: (waiter?: number | null) => void; onBill: (copy: Copy) => Bill | null; onType: (type: Order["type"]) => void;
   onPaid: (p: Payment[], change: number) => void; onCancel: () => void; onItemAdded: (item: Item) => void;
   onUpdate: () => void; onInvoices: () => void;
 }) {
   const s = config.settings;
-  const printing = !!s.printing;
   const favourites = useMemo(() => favouritesOf(config.items), [config.items]);
   const missingWaiter = needsWaiter(order, config);
   const [cat, setCat] = useState<number | "fav">(config.categories[0]?.id ?? "fav");
@@ -1264,7 +1323,7 @@ function OrderScreen({ t, lang, config, order, update, held, online, openWith, o
           {order.replaces
             ? <button className="btn bill-btn update" disabled={empty || totals.total <= 0} onClick={onUpdate}><Icon name="check" /> {t("update_bill")}</button>
             : <button className="btn bill-btn" disabled={empty} onClick={bill}><Icon name="check" /> {t("bill")}</button>}
-          <button className="btn save-print" disabled={empty || totals.total <= 0} onClick={() => (missingWaiter ? setDialog("waiter_then_save") : onSavePrint())}><Icon name="print" /> {printing ? t("save_print") : t("save_only")}</button>
+          <button className="btn save-print" disabled={empty || totals.total <= 0} onClick={() => (missingWaiter ? setDialog("waiter_then_save") : onSavePrint())}><Icon name={printing ? "print" : "check"} /> {printing ? t("save_print") : t("save_only")}</button>
           <button className="btn cash" disabled={empty || totals.total <= 0} onClick={pay}>
             <Icon name="cash" size={20} className="cash-icon" /><span>{t("cash")}</span>
             <strong className="num">{formatINR(totals.total)}</strong>
