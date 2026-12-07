@@ -29,6 +29,9 @@
     { "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
   ],
+  // Workers AI reads the handwritten closing memo and vegetable sheet photos for free (a daily free allowance; no key, no card).
+  // Nothing to set up: Cloudflare connects it on deploy.
+  "ai": { "binding": "AI", "remote": true },
   // Live logs in the dashboard under mausam-admin → Observability
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "vars": {
@@ -39,8 +42,8 @@
     // How long bill and memo photos are kept. 400 days keeps the free 1 GB of storage from filling up.
     "PHOTO_DAYS": "400",
     // Phone reminders need no setup: the Worker makes its own keys on first use and keeps them in the database.
-    // Model used to read handwritten memos. The API key is a secret named ANTHROPIC_API_KEY,
-    // added in the Cloudflare dashboard (see docs/cloudflare-setup.md).
+    // Photos of the handwritten sheets are read by Workers AI (free). If an ANTHROPIC_API_KEY secret is added
+    // (see docs/cloudflare-setup.md), Claude reads them first with this model, and Workers AI is the backup.
     "MEMO_MODEL": "claude-opus-5-5"
   }
   // Secrets (never in this file). Add them in the Cloudflare dashboard (Settings → Variables and secrets):

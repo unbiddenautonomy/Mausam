@@ -55,7 +55,8 @@ GitHub also checks every pull request (types, tests, build). The UI rules and ne
 - Morning shopping: cash taken, bills with photos, cash returned, and the gap check.
 - Expenses, with categories, photos, no-bill tracking, and an optional item + quantity for price tracking.
 - Close the day: memo photo, live checks, and the POS total filled in when it has been imported.
-- Reading the handwritten memo with AI and comparing it with what was typed (up to 6 reads a day).
+- Reading the handwritten memo with AI and comparing it with what was typed. The memo's own sums (cash + online + expenses = total, lines = expenses) check every read.
+- Reading the vegetable shop's morning sheet: each line (quantity × rate = amount) and the total are checked, and the checked lines are added to the shopping trip as bills in one tap.
 - Attendance (present, half day, absent, leave) and advances paid from the counter.
 - Vendors: agreed rates, expected deliveries, deliveries, payments and what we owe. A delivery charged above the agreed rate raises an alert.
 - Phone reminders (Web Push) and alerts. Each reminder goes to the people picked in **Manage → Settings** (for example, shopping to the head manager and closing to the assistant manager); with nobody picked, every manager gets it.
@@ -107,7 +108,7 @@ GitHub also checks every pull request (types, tests, build). The UI rules and ne
 ## Optional features
 
 - **Phone reminders** work with no setup. The Worker makes its own reminder (VAPID) keys the first time someone turns reminders on, and keeps them in the database. To use your own keys instead, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` on the Worker; `node apps/api/scripts/vapid-keys.mjs` makes a pair.
-- **Memo reading** works with no setup. Without a key, the manager's phone reads the memo photo itself with free OCR (Tesseract.js, English + Kannada), served from the app's own `/ocr/` path. It's free and works offline after the first use (about 9 MB, once), but it often misreads handwriting, so the numbers are only suggestions and the screen shows what it read. Adding an Anthropic API key as a Worker secret named `ANTHROPIC_API_KEY` (step 7 of the setup guide) switches the server to Claude, which reads handwriting far better; the phone reader stays as a backup if Claude fails.
+- **Reading the handwritten sheets** (closing memo and vegetable sheet) works with no setup and no key. The server reads the photo with Cloudflare Workers AI vision models (Llama 4 Scout, then Mistral Small 3.1), free within Cloudflare's daily allowance (about 10,000 "neurons", roughly 50 or more reads a day). Every answer goes through the paper's own sums: when one change clearly fixes them (a tick mark read as an extra 0, an amount that doesn't match quantity × rate), it's made and shown; otherwise the second model is asked and the better answer is kept, with doubtful numbers marked. Adding an Anthropic API key as a Worker secret named `ANTHROPIC_API_KEY` (step 7 of the setup guide) makes Claude the first reader, which reads handwriting best. If the server can't read the memo, the phone can still try with free OCR (Tesseract.js), which often misreads handwriting. The numbers are always suggestions: the manager checks them against the paper.
 - **Setup code:** a `SETUP_CODE` secret protects the first-run owner screen (section 6 of the setup guide). For local secrets, copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars`.
 
 ## Safety built in

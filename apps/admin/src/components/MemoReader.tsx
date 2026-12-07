@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatINR } from "@mausam/shared";
+import { formatINR, type SheetChecks } from "@mausam/shared";
 import { api, ApiError } from "../lib/api";
 import { readMemoOnPhone, type OcrStage } from "../lib/ocr";
 import { useT } from "../lib/session";
@@ -23,14 +23,30 @@ export interface Typed {
   expenses: number | null;
 }
 
-type Engine = "claude" | "phone";
+export type Engine = "claude" | "ai" | "phone";
 let status: Promise<Engine> | null = null;
-/** Claude on the server when it has an Anthropic key; otherwise free OCR on this phone. */
-const memoEngine = () =>
+/** The server reads photos with Claude (with an Anthropic key) or Workers AI (free); without either, free OCR on this phone. */
+export const memoEngine = () =>
   (status ??= api<{ engine?: Engine }>("/memo/status").then(
-    (r) => (r.engine === "claude" ? "claude" : "phone"),
+    (r) => (r.engine === "claude" || r.engine === "ai" ? r.engine : "phone"),
     () => "phone" as const,
   ));
+
+/** One line per number the sums corrected, so the manager knows to look at it on the paper. */
+export function FixNotes({ checks, label }: { checks: SheetChecks | null | undefined; label: (field: string) => string }) {
+  const t = useT();
+  if (!checks?.fixes.length) return null;
+  return (
+    <>
+      {checks.fixes.map((f, i) => (
+        <div className="check warn" key={i}>
+          <Icon name="alert" />
+          <span className="t">{t("memo.fixed", { field: label(f.field), from: formatINR(f.from), to: formatINR(f.to) })}</span>
+        </div>
+      ))}
+    </>
+  );
+}
 
 /**
  * Reads the memo photo (with Claude, or free OCR on the phone) and compares it with what was typed.
@@ -40,6 +56,7 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
   const t = useT();
   const [engine, setEngine] = useState<Engine | null>(null);
   const [result, setResult] = useState<MemoResult | null>(null);
+  const [checks, setChecks] = useState<SheetChecks | null>(null);
   const [readKey, setReadKey] = useState<string | null>(null);
   const [byPhone, setByPhone] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
@@ -48,8 +65,10 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
 
   useEffect(() => {
     memoEngine().then(setEngine);
-    api<{ read: { photo_key: string; model: string | null; result: MemoResult } | null }>(`/memo/${date}`).then(
-      (r) => r.read && (setResult(r.read.result), setReadKey(r.read.photo_key), setByPhone(r.read.model === "phone-ocr")),
+    api<{ read: { photo_key: string; model: string | null; result: MemoResult & { checks?: SheetChecks } } | null }>(`/memo/${date}`).then(
+      (r) =>
+        r.read &&
+        (setResult(r.read.result), setChecks(r.read.result.checks ?? null), setReadKey(r.read.photo_key), setByPhone(r.read.model === "phone-ocr")),
       () => {},
     );
   }, [date]);
@@ -59,13 +78,14 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
     setState("reading");
     setStage({ stage: "loading", pct: 0 });
     try {
-      const { result: r, text } = await readMemoOnPhone(photoKey, (st, p) => setStage({ stage: st, pct: Math.round(p * 100) }));
+      const { result: r, checks: c, text } = await readMemoOnPhone(photoKey, (st, p) => setStage({ stage: st, pct: Math.round(p * 100) }));
       setSeen(text);
       if (r.total === null && r.cash === null && r.online === null && r.expenses_total === null && r.lines.length === 0) {
         setState("empty");
         return;
       }
       setResult(r);
+      setChecks(c);
       setReadKey(photoKey);
       setByPhone(true);
       setState("idle");
@@ -81,11 +101,12 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
 
   async function read() {
     if (!photoKey) return;
-    if (engine !== "claude") return readOnPhone();
+    if (engine === "phone" || engine === null) return readOnPhone();
     setState("reading");
     try {
-      const r = await api<{ result: MemoResult }>("/memo/read", { method: "POST", json: { business_date: date, photo_key: photoKey } });
+      const r = await api<{ result: MemoResult; checks: SheetChecks }>("/memo/read", { method: "POST", json: { business_date: date, photo_key: photoKey } });
       setResult(r.result);
+      setChecks(r.checks);
       setReadKey(photoKey);
       setByPhone(false);
       setState("idle");
@@ -110,6 +131,12 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
     : [];
   const anyTyped = fields.some(([tk]) => typed[tk] !== null);
   const linesSum = shown?.lines.reduce((s, l) => s + l.amount, 0) ?? 0;
+  const sumOff =
+    shown && shown.total !== null && shown.cash !== null && shown.online !== null && shown.expenses_total !== null
+      ? shown.cash + shown.online + shown.expenses_total !== shown.total
+      : false;
+  const fieldLabel = (f: string) =>
+    f.startsWith("line:") ? (shown?.lines[Number(f.slice(5))]?.label ?? t("memo.lines")) : (fields.find(([, mk]) => mk === f)?.[2] ?? f);
 
   return (
     <div className="card memo-read">
@@ -118,7 +145,7 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
           <button className="btn block" onClick={read} disabled={state === "reading"}>
             <Icon name="sparkle" />{" "}
             {state !== "reading"
-              ? t(engine === "claude" ? "memo.read" : "memo.read_phone")
+              ? t(engine === "phone" ? "memo.read_phone" : "memo.read")
               : stage?.stage === "loading"
                 ? t("memo.preparing", { pct: stage.pct })
                 : stage
@@ -130,7 +157,7 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
           {state === "limit" && <p className="small muted">{t("memo.limit")}</p>}
           {state === "phone_failed" && <p className="small bad-text">{t("memo.phone_failed")}</p>}
           {state === "empty" && <p className="small bad-text">{t("memo.nothing_found")}</p>}
-          {engine === "claude" && (state === "failed" || state === "unavailable" || state === "limit") && (
+          {engine !== "phone" && (state === "failed" || state === "unavailable" || state === "limit") && (
             <button className="btn block" onClick={readOnPhone}>
               {t("memo.try_phone")}
             </button>
@@ -170,6 +197,10 @@ export function MemoReader({ date, photoKey, typed, onUse }: { date: string; pho
           {shown.lines.length > 0 && shown.expenses_total !== null && linesSum !== shown.expenses_total ? (
             <div className="check warn"><Icon name="alert" /><span className="t">{t("memo.lines_off", { amount: formatINR(linesSum), total: formatINR(shown.expenses_total) })}</span></div>
           ) : null}
+          {sumOff && shown && (
+            <div className="check warn"><Icon name="alert" /><span className="t">{t("memo.sum_off", { amount: formatINR(shown.cash! + shown.online! + shown.expenses_total!), total: formatINR(shown.total!) })}</span></div>
+          )}
+          <FixNotes checks={readKey === photoKey ? checks : null} label={fieldLabel} />
           {byPhone && <p className="small muted">{t("memo.phone_hint")}</p>}
           {shown.note && <p className="small muted">{shown.note}</p>}
           {seen && byPhone && <SeenText text={seen} label={t("memo.seen_text")} />}

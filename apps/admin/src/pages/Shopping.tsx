@@ -6,6 +6,7 @@ import { useApi } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { catName, timeIST } from "../lib/format";
 import { Icon } from "../components/Icon";
+import { VegSheetReader } from "../components/VegSheetReader";
 import { Empty, ErrorNote, Field, Loading, Money, MoneyInput, PageHead, Photo, Pill, Stat, useToast } from "../components/ui";
 
 interface Trip {
@@ -156,6 +157,8 @@ function TripView({ id, onClosed }: { id: number; onClosed?: () => void }) {
           ))}
         </div>
       </section>
+
+      {trip.status === "open" && <VegSheetReader tripId={id} onAdded={res.reload} />}
 
       {trip.status === "open" ? (
         <section className="card form">
