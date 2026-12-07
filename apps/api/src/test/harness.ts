@@ -82,9 +82,10 @@ export interface TestApp {
 let phones = 9100000000;
 
 export async function startApp(): Promise<TestApp> {
-  const proxy = await getPlatformProxy<Env>({ configPath: new URL("wrangler.jsonc", API_DIR).pathname, persist: false });
+  const proxy = await getPlatformProxy<Env>({ configPath: new URL("wrangler.jsonc", API_DIR).pathname, persist: false, remoteBindings: false });
   // No rate limits in tests: they would make results depend on timing.
-  const base = { ...proxy.env, LOGIN_LIMITER: undefined, API_LIMITER: undefined } as Env;
+  // No Workers AI either (it needs a Cloudflare login); tests put a fake one in when they need it.
+  const base = { ...proxy.env, LOGIN_LIMITER: undefined, API_LIMITER: undefined, AI: undefined } as Env;
   const db = base.DB;
   const dir = new URL("migrations/", API_DIR).pathname;
   await db.exec("CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TEXT)");

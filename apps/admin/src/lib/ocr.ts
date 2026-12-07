@@ -1,7 +1,7 @@
 // Free memo reading on the phone itself, with Tesseract OCR. No key, no cost, works offline after the first use.
 // The engine (about 4 MB) and the English + Kannada language data (about 5 MB) download the first time only,
 // from this app's own /ocr/ path, and the phone keeps them.
-import { parseMemoText, type MemoReadResult, type OcrLine } from "@mausam/shared";
+import { checkMemo, parseMemoText, type MemoReadResult, type OcrLine, type SheetChecks } from "@mausam/shared";
 import { loadPhoto } from "./api";
 
 export type OcrStage = "loading" | "reading";
@@ -29,7 +29,7 @@ async function prepare(photoKey: string): Promise<HTMLCanvasElement> {
 export async function readMemoOnPhone(
   photoKey: string,
   onProgress: (stage: OcrStage, progress: number) => void,
-): Promise<{ result: MemoReadResult; text: string }> {
+): Promise<{ result: MemoReadResult; checks: SheetChecks; text: string }> {
   onProgress("loading", 0);
   const [{ createWorker, OEM, PSM }, canvas] = await Promise.all([import("tesseract.js"), prepare(photoKey)]);
   const worker = await createWorker(["eng", "kan"], OEM.LSTM_ONLY, {
@@ -57,7 +57,9 @@ export async function readMemoOnPhone(
           const confidence = numeric.length ? Math.min(...numeric.map((w) => w.confidence)) : l.confidence;
           lines.push({ text: l.text, confidence });
         }
-    return { result: parseMemoText(lines), text: data.text };
+    // The same sums check as the server's reads: fixes a tick read as a 0 when the sums prove it.
+    const { result, checks } = checkMemo(parseMemoText(lines));
+    return { result, checks, text: data.text };
   } finally {
     await worker.terminate();
   }

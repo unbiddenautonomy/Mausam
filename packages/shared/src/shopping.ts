@@ -16,6 +16,14 @@ export const MORNING_ITEMS: { name: string; emoji: string }[] = [
   { name: "Palak / Spinach", emoji: "🥬" },
   { name: "Gobi / Cauliflower", emoji: "🥦" },
   { name: "Dudhi / Gourd", emoji: "🍐" },
+  { name: "Simla Mirch / Capsicum", emoji: "🫑" },
+  { name: "Gajar / Carrot", emoji: "🥕" },
+  { name: "Limbu / Lemon", emoji: "🍋" },
+  { name: "Methi / Fenugreek", emoji: "🌿" },
+  { name: "Kadhi Patta / Curry Leaves", emoji: "🍃" },
+  { name: "Beans", emoji: "🫛" },
+  { name: "Staff Bhaji / Staff Vegetables", emoji: "🥗" },
+  { name: "Majuri / Labour", emoji: "🧺" },
 ];
 /** The last tile: anything else, with an optional line of text. */
 export const MORNING_OTHERS = { name: "Others", emoji: "🛒" };
